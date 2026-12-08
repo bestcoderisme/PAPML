@@ -162,4 +162,8 @@ public abstract class SmartSubsystem extends SubsystemBase{
         previousSide = null;
         oscillations = 0;
     }
+
+    public FFCharacterizationSamples getSamples() {
+        return samples;
+    }
 }

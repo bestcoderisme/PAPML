@@ -44,4 +44,20 @@ public class FFCharacterizationSamples {
     public GravityMode getGravityMode() {
         return gravityMode;
     }
+
+    public double getMeanVelocity() {
+        double sum = 0;
+        for (FFCharacterizationSample sample : samples) {
+            sum += sample.velocity;
+        }
+        return sum / samples.size();
+    }
+
+    public double getAbsoluteMeanVelocity() {
+        double sum = 0;
+        for (FFCharacterizationSample sample : samples) {
+            sum += Math.abs(sample.velocity);
+        }
+        return sum / samples.size();
+    }
 }

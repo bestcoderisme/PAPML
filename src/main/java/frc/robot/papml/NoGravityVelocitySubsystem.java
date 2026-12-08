@@ -126,6 +126,23 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
         // );
     }
 
+    public Command runQuasistaticCalibrationCommand(boolean isForward){
+        return Commands.sequence(
+            Commands.runOnce(()-> mode=ControlMode.CALIBRATING_FF, this),
+            routine.quasistaticRoutine(this, isForward)
+        ).finallyDo(()-> mode=ControlMode.NORMAL);
+    }
+
+    public Command runDynamicCalibrationCommand(boolean isForward){
+        return Commands.sequence(
+            Commands.runOnce(()-> mode=ControlMode.CALIBRATING_FF, this),
+            routine.dynamicRoutine(this, isForward)
+        ).finallyDo(()-> mode=ControlMode.NORMAL);
+    }
+
+    
+
+
     protected double getVoltageFromPIDF(){
         return pid.calculate(motor.getEncoder().getVelocity(), target) + feedforward.calculate(target);
     }
@@ -172,5 +189,12 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
     @Override
     protected double getCurrentValue() {
         return motor.getVelocity();
+    }
+
+    public Command stop() {
+        return Commands.runOnce(() -> {
+            setTargetRPM(0);
+            motor.stop();
+        }, this);
     }
 }

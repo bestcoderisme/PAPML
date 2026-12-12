@@ -29,6 +29,7 @@ public class REVMotor implements Motor {
     private final SparkBase motor;
     private final Encoder encoder;
     private final SparkBaseConfig config;
+    public final Class classBeingWrapped = SparkBase.class;
 
     /**
      * Creates a REV motor wrapper for either a SPARK MAX or SPARK Flex controller.

@@ -10,6 +10,7 @@ import com.revrobotics.RelativeEncoder;
  */
 public class RelativeREVEncoder implements frc.robot.papml.abstraction.encoder.RelativeEncoder {
     private final RelativeEncoder encoder;
+    private final Class classBeingWrapped = RelativeEncoder.class;
 
     /**
      * Creates an encoder wrapper for the primary encoder on a SPARK controller.

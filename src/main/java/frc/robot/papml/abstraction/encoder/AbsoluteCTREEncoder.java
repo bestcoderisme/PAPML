@@ -13,6 +13,8 @@ public class AbsoluteCTREEncoder implements AbsoluteEncoder {
 
     private final CANcoder encoder;
 
+    private final Class classBeingWrapped= CANcoder.class;
+
     /**
      * Creates an encoder wrapper for a Talon FX internal sensor.
      *

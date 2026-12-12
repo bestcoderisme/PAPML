@@ -60,25 +60,28 @@ public class DrivetrainSubsystem extends SubsystemBase {
         return this;
     }
 
-    public void usePAPMLStandardizedCTREModuleConfiguration() {
-        addFrontLeftModule(
-                new NoGravityVelocitySubsystem("Front Left Drive", new CTREMotor(new TalonFX(8)), 0, 0, null, 0),
-                new NoGravityVelocitySubsystem("Front Left Steer", new CTREMotor(new TalonFX(7)), 0, 0, null, 0),
+    //steeringMotorClass must be an official PAPML Wrapper class
+    //driveMotorClass must be an official PAPML Wrapper class
+    public void usePAPMLStandardizedCTREModuleConfiguration(Class steeringMotorClass, Class driveMotorClass) {
+
+                addFrontLeftModule(
+                new NoGravityVelocitySubsystem("Front Left Drive", new CTREMotor(new TalonFX(8)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
+                new NoGravityVelocitySubsystem("Front Left Steer", new CTREMotor(new TalonFX(7)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
                 new AbsoluteCTREEncoder(new CANcoder(9)));
 
         addFrontRightModule(
-                new NoGravityVelocitySubsystem("Front Right Drive", new CTREMotor(new TalonFX(11)), 0, 0, null, 0),
-                new NoGravityVelocitySubsystem("Front Right Steer", new CTREMotor(new TalonFX(10)), 0, 0, null, 0),
+                new NoGravityVelocitySubsystem("Front Right Drive", new CTREMotor(new TalonFX(11)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
+                new NoGravityVelocitySubsystem("Front Right Steer", new CTREMotor(new TalonFX(10)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
                 new AbsoluteCTREEncoder(new CANcoder(12)));
 
         addBackLeftModule(
-                new NoGravityVelocitySubsystem("Back Left Drive", new CTREMotor(new TalonFX(2)), 0, 0, null, 0),
-                new NoGravityVelocitySubsystem("Back Left Steer", new CTREMotor(new TalonFX(1)), 0, 0, null, 0),
+                new NoGravityVelocitySubsystem("Back Left Drive", new CTREMotor(new TalonFX(2)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
+                new NoGravityVelocitySubsystem("Back Left Steer", new CTREMotor(new TalonFX(1)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
                 new AbsoluteCTREEncoder(new CANcoder(3)));
 
         addBackRightModule(
-                new NoGravityVelocitySubsystem("Back Right Drive", new CTREMotor(new TalonFX(5)), 0, 0, null, 0),
-                new NoGravityVelocitySubsystem("Back Right Steer", new CTREMotor(new TalonFX(4)), 0, 0, null, 0),
+                new NoGravityVelocitySubsystem("Back Right Drive", new CTREMotor(new TalonFX(5)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
+                new NoGravityVelocitySubsystem("Back Right Steer", new CTREMotor(new TalonFX(4)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
                 new AbsoluteCTREEncoder(new CANcoder(6)));
 
         validateModules();
@@ -185,6 +188,7 @@ public class DrivetrainSubsystem extends SubsystemBase {
     }
 
     public void diagnoseVelocity(double tolerance){
+        tolerance = Math.abs(tolerance);
         double[] meanVelocities = new double[4];
         double sum = 0;
 
@@ -224,7 +228,7 @@ public class DrivetrainSubsystem extends SubsystemBase {
     public Command diagnoseVelocityCommand(double tolerance) {
         return Commands.runOnce(() -> diagnoseVelocity(tolerance), this);
     }
-    
+
     public Command diagnoseVelocityDefaultToleranceCommand() {
         return Commands.runOnce(() -> diagnoseVelocity(0.1), this);
     }

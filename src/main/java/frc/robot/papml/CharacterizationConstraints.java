@@ -13,6 +13,10 @@ package frc.robot.papml;
             return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.5, 12, 0, null);
         }
 
+        public static CharacterizationConstraints createDefaultDrivetrainModule() {
+            return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 1, 12, 0, null);
+        }
+
         private CharacterizationConstraints(double maxVoltage, double maxVelocity, double timeLimit, double quasistaticRampRate, double dynamicVoltage, double equilibriumRampRate, RangeConstraints rangeConstraints) {
             if(maxVoltage <= 0) {
                 throw new IllegalArgumentException("maxVoltage must be greater than 0");

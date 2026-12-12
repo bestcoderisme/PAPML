@@ -152,7 +152,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     public Command regressSamples(){
         return Commands.runOnce(()->{
-            regressor = new FFRegression(samples, false, true);
+            regressor = new FFRegression(samples, false, false);
             FFConstants coeffs = regressor.getCoefficients();
             coeffs.publishToSmartDashboard(name);
             coeffs.publishToPreferences(name);

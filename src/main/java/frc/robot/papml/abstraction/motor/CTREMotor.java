@@ -37,6 +37,8 @@ public class CTREMotor implements Motor {
     private final OpenLoopRampsConfigs openLoopRampsConfigs = new OpenLoopRampsConfigs();
     private final ClosedLoopRampsConfigs closedLoopRampsConfigs = new ClosedLoopRampsConfigs();
 
+    public final Class classBeingWrapped = TalonFX.class;
+
     /**
      * Creates a Talon FX motor wrapper.
      *

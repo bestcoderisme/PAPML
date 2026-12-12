@@ -12,6 +12,7 @@ public class RelativeCTREEncoder implements RelativeEncoder {
     private static final double SECONDS_PER_MINUTE = 60.0;
 
     private final TalonFX motor;
+    private final Class classBeingWrapped = TalonFX.class;
 
     /**
      * Creates an encoder wrapper for a Talon FX internal sensor.

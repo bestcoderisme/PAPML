@@ -12,6 +12,8 @@ import com.revrobotics.spark.SparkAbsoluteEncoder;
 public class AbsoluteREVEncoder implements AbsoluteEncoder {
     private final SparkAbsoluteEncoder encoder;
 
+    private final Class classBeingWrapped= SparkAbsoluteEncoder.class;
+
     /**
      * Creates an encoder wrapper for the primary encoder on a SPARK controller.
      *

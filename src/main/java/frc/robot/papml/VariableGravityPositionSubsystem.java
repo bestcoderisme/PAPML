@@ -55,7 +55,8 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
                     motor.getMotor().setVoltage(0);
                     SmartDashboard.putNumber(name + "/Offset", motor.offsetRadians);
                     Preferences.setDouble(name + "/Offset", motor.offsetRadians);
-                })).withTimeout(5);
+                })).withTimeout(5)
+                .finallyDo(()->{motor.getMotor().setVoltage(0);});
     }
 
     public Command runIntoHardStopCalibrationDegrees(double voltage, double stoppedVelocityThreshold,
@@ -137,7 +138,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
             return Commands.none();
 
         return Commands.runOnce(() -> mode = ControlMode.CALIBRATING_FF, this)
-                .andThen(routine.equilibriumRoutine(this, () -> motor.getAngleInRadians()))
+                .andThen(routine.runEquilibriumRoutine(this, () -> motor.getAngleInRadians()))
                 .finallyDo(() -> mode = ControlMode.NORMAL);
     }
 

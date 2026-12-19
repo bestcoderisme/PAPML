@@ -111,20 +111,21 @@ public class CharacterizationRoutine {
                 });
     }
 
-    public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians) {
+    public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, boolean inReverse, double startVoltage) {
+        int direction = inReverse ? -1 : 1;
         return Commands.sequence(
                 waitTillStopped(subsystem),
                 Commands.runOnce(() -> {
                     timer.restart();
                     debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
-                    curVoltage = 0;
+                    curVoltage = startVoltage;
                 }),
 
                 Commands.repeatingSequence(
                         Commands.waitUntil(() -> velocitySettled()),
                         Commands.runOnce(() -> {
 
-                            curVoltage += constraints.equilibriumRampRate;
+                            curVoltage += constraints.equilibriumRampRate * direction;
                             motor.setVoltage(curVoltage);
 
                             double time = timer.get();
@@ -142,12 +143,24 @@ public class CharacterizationRoutine {
                                 || getAngleInRadians.getAsDouble() >= constraints.rangeConstraints.maxPosition
                                 || getAngleInRadians.getAsDouble() <= constraints.rangeConstraints.minPosition
                         // || settled() //add another stop condition acceleration
-                        ),
+                        )
+                //         ,
 
-                Commands.runOnce(() -> {
-                    motor.setVoltage(0);
-                    timer.stop();
-                }))
+                // Commands.runOnce(() -> {
+                //     motor.setVoltage(0);
+                //     timer.stop();
+                // }))
+                // .finallyDo(() -> {
+                //     motor.setVoltage(0);
+                //     timer.stop();
+                // }
+                );
+    }
+
+    public Command runEquilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians) {
+        return Commands.sequence(
+                equilibriumRoutine(subsystem, getAngleInRadians, false, 0),
+                equilibriumRoutine(subsystem, getAngleInRadians, true, curVoltage))
                 .finallyDo(() -> {
                     motor.setVoltage(0);
                     timer.stop();

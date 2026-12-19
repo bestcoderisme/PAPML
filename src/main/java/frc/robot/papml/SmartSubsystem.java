@@ -52,7 +52,6 @@ public abstract class SmartSubsystem extends SubsystemBase{
         this.mode = ControlMode.NORMAL;
         this.accuracyThreshold = accuracyThreshold;
         this.oscillationLimit = oscillationLimit;
-        initializeSmartDashboard();
     }
 
     protected void initializeSearchAlgorithms(double target){
@@ -63,9 +62,9 @@ public abstract class SmartSubsystem extends SubsystemBase{
             pid.setD(constant);
         }, "kD", target);
     }
-    public Command regressSamples(){
+    public Command regressSamples(boolean filterLowVelocity, boolean equilibriumTest){
         return Commands.runOnce(()->{
-            regressor = new FFRegression(samples, false, true);
+            regressor = new FFRegression(samples, filterLowVelocity, equilibriumTest);
             FFConstants coeffs = regressor.getCoefficients();
             coeffs.publishToSmartDashboard(name);
             coeffs.publishToPreferences(name);

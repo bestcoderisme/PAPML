@@ -6,6 +6,7 @@ package frc.robot;
 
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.papml.CharacterizationConstraints;
+import frc.robot.papml.DrivetrainSubsystem;
 import frc.robot.papml.NoGravityVelocitySubsystem;
 import frc.robot.papml.abstraction.motor.REVMotor;
 
@@ -25,7 +26,7 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
  */
 public class RobotContainer {
   // The robot's subsystems and commands are defined here...
-
+  DrivetrainSubsystem drivetrain= new DrivetrainSubsystem("Drivetrain").usePAPMLStandardizedCTREModuleConfiguration(getClass(), getClass());
   // Replace with CommandPS4Controller or CommandJoystick if needed
   private final CommandXboxController m_driverController =
       new CommandXboxController(OperatorConstants.kDriverControllerPort);
@@ -57,10 +58,15 @@ public class RobotContainer {
     // Schedule `exampleMethodCommand` when the Xbox controller's B button is pressed,
     // cancelling on release.
     // m_driverController.b().whileTrue(m_exampleSubsystem.exampleMethodCommand());
-    m_driverController.a().onTrue(flyWheel.calculateFFGains());
-    m_driverController.y().onTrue(flyWheel.regressSamples());
-    m_driverController.x().onTrue(Commands.runOnce(() -> flyWheel.setTargetRPM(1000)));
-    m_driverController.b().onTrue(flyWheel.calculatePIDGains());
+    // m_driverController.a().onTrue(flyWheel.calculateFFGains());
+    // m_driverController.y().onTrue(flyWheel.regressSamples());
+    // m_driverController.x().onTrue(Commands.runOnce(() -> flyWheel.setTargetRPM(1000)));
+    // m_driverController.b().onTrue(flyWheel.calculatePIDGains());
+    m_driverController.back().and(m_driverController.y()).whileTrue(drivetrain.runDriveDynamicCalibrationCommand(true));
+    m_driverController.back().and(m_driverController.x()).whileTrue(drivetrain.runDriveDynamicCalibrationCommand(false));
+    m_driverController.start().and(m_driverController.y()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(true));
+    m_driverController.start().and(m_driverController.x()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(false));
+    m_driverController.a().onTrue(drivetrain.regressAllSamples());
   }
 
   /**

@@ -16,6 +16,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.papml.FFCharacterizationSamples.GravityMode;
+import frc.robot.papml.SmartSubsystem.ControlMode;
 import frc.robot.papml.abstraction.motor.Motor;
 
 public class NoGravityVelocitySubsystem extends SmartSubsystem {
@@ -34,6 +35,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
         this.debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
 
         initializeSearchAlgorithms(targetRPM);
+        initializeSmartDashboard();
 
 
         // SmartDashboard.putNumber(name+" subsystem kS", feedforward.getKs());
@@ -124,6 +126,10 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
         //     routine.runFullRoutine(this),
         //     regressSamples()
         // );
+    }
+
+    public Command regressSamples(){
+        return super.regressSamples(true, false);
     }
 
     public Command runQuasistaticCalibrationCommand(boolean isForward){

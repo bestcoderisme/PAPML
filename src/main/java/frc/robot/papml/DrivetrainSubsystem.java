@@ -62,7 +62,7 @@ public class DrivetrainSubsystem extends SubsystemBase {
 
     //steeringMotorClass must be an official PAPML Wrapper class
     //driveMotorClass must be an official PAPML Wrapper class
-    public void usePAPMLStandardizedCTREModuleConfiguration(Class steeringMotorClass, Class driveMotorClass) {
+    public DrivetrainSubsystem usePAPMLStandardizedCTREModuleConfiguration(Class steeringMotorClass, Class driveMotorClass) {
 
                 addFrontLeftModule(
                 new NoGravityVelocitySubsystem("Front Left Drive", new CTREMotor(new TalonFX(8)), 0, 0, CharacterizationConstraints.createDefaultDrivetrainModule(), 0),
@@ -85,6 +85,7 @@ public class DrivetrainSubsystem extends SubsystemBase {
                 new AbsoluteCTREEncoder(new CANcoder(6)));
 
         validateModules();
+        return this;
     }
 
     private void validateModules() {
@@ -171,10 +172,26 @@ public class DrivetrainSubsystem extends SubsystemBase {
 
     }
 
-    public Command regressSamples() {
+    public Command regressAllSamples() {
         Command command = Commands.sequence();
         for (Module module : modules.values()) {
             command = command.andThen(module.driveMotor.regressSamples());
+            command = command.andThen(module.steerMotor.regressSamples());
+        }
+        return command;
+    }
+
+    public Command regressDriveSamples() {
+        Command command = Commands.sequence();
+        for (Module module : modules.values()) {
+            command = command.andThen(module.driveMotor.regressSamples());
+        }
+        return command;
+    }
+
+    public Command regressSteerSamples() {
+        Command command = Commands.sequence();
+        for (Module module : modules.values()) {
             command = command.andThen(module.steerMotor.regressSamples());
         }
         return command;

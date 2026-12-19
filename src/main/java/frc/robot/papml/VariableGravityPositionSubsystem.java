@@ -29,6 +29,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         this.rangeConstraints = constraints.rangeConstraints;
         this.debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
         initializeSearchAlgorithms(targetPositionForPIDTuning);
+        initializeSmartDashboard();
     }
 
     public VariableGravityPositionSubsystem withOffsetFromPreferences(){
@@ -151,13 +152,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
     }
 
     public Command regressSamples(){
-        return Commands.runOnce(()->{
-            regressor = new FFRegression(samples, false, false);
-            FFConstants coeffs = regressor.getCoefficients();
-            coeffs.publishToSmartDashboard(name);
-            coeffs.publishToPreferences(name);
-            setFFWithPreferences();
-        });
+        return super.regressSamples(false, true);
     }
 
     private class ArmMotor {

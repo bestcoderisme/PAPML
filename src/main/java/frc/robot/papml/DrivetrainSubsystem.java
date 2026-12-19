@@ -7,6 +7,7 @@ import java.util.Objects;
 
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.swerve.SwerveModuleConstants.DriveMotorArrangement;
 
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -248,6 +249,14 @@ public class DrivetrainSubsystem extends SubsystemBase {
 
     public Command diagnoseVelocityDefaultToleranceCommand() {
         return Commands.runOnce(() -> diagnoseVelocity(0.1), this);
+    }
+
+    public Command setAllVelocities(double targetRPM){
+    Command sequence = Commands.sequence();
+        for (Module module : modules.values()) {
+            sequence.andThen(module.driveMotor.setTargetRPMCmd(targetRPM));
+        }
+        return sequence;
     }
 
 }

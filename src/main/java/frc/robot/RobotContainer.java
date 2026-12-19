@@ -66,7 +66,8 @@ public class RobotContainer {
     m_driverController.back().and(m_driverController.x()).whileTrue(drivetrain.runDriveDynamicCalibrationCommand(false));
     m_driverController.start().and(m_driverController.y()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(true));
     m_driverController.start().and(m_driverController.x()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(false));
-    m_driverController.a().onTrue(drivetrain.regressAllSamples());
+    m_driverController.a().onTrue(drivetrain.regressDriveSamples());
+    m_driverController.b().onTrue(drivetrain.setAllVelocities(3000));
   }
 
   /**

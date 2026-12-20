@@ -16,7 +16,9 @@ public class CharacterizationRoutine {
     private double curVoltage;
     private final double accelerationSettledConstant = 10; // acceleration threshold for dynamic routine
     private final double velocitySettledConstant = 10; // velocity threshold for equilibrium routine
-    private Debouncer debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+    private Debouncer velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+    private Debouncer accelerationDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+
 
     public CharacterizationRoutine(FFCharacterizationSamples samples, CharacterizationConstraints constraints,
             Motor motor) {
@@ -32,6 +34,8 @@ public class CharacterizationRoutine {
                 waitTillStopped(subsystem),
                 Commands.runOnce(() -> {
                     timer.restart();
+                    velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+                    accelerationDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
                     curVoltage = 0;
                 }),
 
@@ -68,10 +72,11 @@ public class CharacterizationRoutine {
     }
 
     public Command waitTillStopped(SmartSubsystem subsystem) {
-        return Commands.run(() -> {
+        return Commands.runOnce(()->velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising))
+        .andThen(Commands.run(() -> {
             motor.setVoltage(0);
         }, subsystem)
-                .until(() -> velocitySettled());
+                .until(() -> velocitySettled()));
     }
 
     public Command dynamicRoutine(SmartSubsystem subsystem, boolean inReverse) {
@@ -80,7 +85,8 @@ public class CharacterizationRoutine {
                 waitTillStopped(subsystem),
                 Commands.runOnce(() -> {
                     timer.restart();
-                    debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+                    velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+                    accelerationDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
                 }),
 
                 Commands.run(() -> {
@@ -111,23 +117,22 @@ public class CharacterizationRoutine {
                 });
     }
 
-    public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, boolean inReverse, double startVoltage) {
+    public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, boolean inReverse,
+            double startVoltage, boolean waitTillStopped) {
         int direction = inReverse ? -1 : 1;
         return Commands.sequence(
-                waitTillStopped(subsystem),
+                waitTillStopped ? waitTillStopped(subsystem) : Commands.none(),
                 Commands.runOnce(() -> {
                     timer.restart();
-                    debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+                    velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+                    accelerationDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
                     curVoltage = startVoltage;
+                    motor.setVoltage(curVoltage);
                 }),
 
                 Commands.repeatingSequence(
                         Commands.waitUntil(() -> velocitySettled()),
                         Commands.runOnce(() -> {
-
-                            curVoltage += constraints.equilibriumRampRate * direction;
-                            motor.setVoltage(curVoltage);
-
                             double time = timer.get();
 
                             samples.addSample(
@@ -136,6 +141,8 @@ public class CharacterizationRoutine {
                                     0,
                                     curVoltage);
 
+                            curVoltage += constraints.equilibriumRampRate * direction;
+                            motor.setVoltage(curVoltage);
                         }, subsystem))
                         .until(() -> timer.hasElapsed(constraints.timeLimit)
                                 || Math.abs(motor.getVelocity()) >= constraints.maxVelocity
@@ -144,23 +151,23 @@ public class CharacterizationRoutine {
                                 || getAngleInRadians.getAsDouble() <= constraints.rangeConstraints.minPosition
                         // || settled() //add another stop condition acceleration
                         )
-                //         ,
+        // ,
 
-                // Commands.runOnce(() -> {
-                //     motor.setVoltage(0);
-                //     timer.stop();
-                // }))
-                // .finallyDo(() -> {
-                //     motor.setVoltage(0);
-                //     timer.stop();
-                // }
-                );
+        // Commands.runOnce(() -> {
+        // motor.setVoltage(0);
+        // timer.stop();
+        // }))
+        // .finallyDo(() -> {
+        // motor.setVoltage(0);
+        // timer.stop();
+        // }
+        );
     }
 
     public Command runEquilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians) {
         return Commands.sequence(
-                equilibriumRoutine(subsystem, getAngleInRadians, false, 0),
-                equilibriumRoutine(subsystem, getAngleInRadians, true, curVoltage))
+                equilibriumRoutine(subsystem, getAngleInRadians, false, 0, true),
+                equilibriumRoutine(subsystem, getAngleInRadians, true, curVoltage, false))
                 .finallyDo(() -> {
                     motor.setVoltage(0);
                     timer.stop();
@@ -193,10 +200,10 @@ public class CharacterizationRoutine {
     }
 
     private boolean accelerationSettled() {
-        return debouncer.calculate(Math.abs(getAcceleration()) < accelerationSettledConstant);
+        return accelerationDebouncer.calculate(Math.abs(getAcceleration()) < accelerationSettledConstant);
     }
 
     private boolean velocitySettled() {
-        return debouncer.calculate(Math.abs(motor.getVelocity()) < velocitySettledConstant);
+        return velocityDebouncer.calculate(Math.abs(motor.getVelocity()) < velocitySettledConstant);
     }
 }

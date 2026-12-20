@@ -23,7 +23,6 @@ public class DrivetrainSubsystem extends SubsystemBase {
     private final EnumMap<ModuleType, Module> modules;
     private final String name;
     protected CharacterizationRoutine routine;
-
     public DrivetrainSubsystem(String name) {
         this.name = name;
         this.modules = new EnumMap<>(ModuleType.class);
@@ -249,6 +248,17 @@ public class DrivetrainSubsystem extends SubsystemBase {
 
     public Command diagnoseVelocityDefaultToleranceCommand() {
         return Commands.runOnce(() -> diagnoseVelocity(0.1), this);
+    }
+
+    public Command runFirstMovementCalibrationCommand(boolean isForward) {
+        Command command = Commands.parallel();
+        for (Module module : modules.values()) {
+            command = command.alongWith(module.driveMotor.runFirstMovementCalibrationCommand());
+        }
+        return command
+                .finallyDo(interrupted -> {
+                    stopAllMotors();
+                });
     }
 
     public Command setAllVelocities(double targetRPM){

@@ -15,10 +15,12 @@ public class CharacterizationRoutine {
     private Motor motor;
     private double curVoltage;
     private final double accelerationSettledConstant = 10; // acceleration threshold for dynamic routine
-    private final double velocitySettledConstant = 10; // velocity threshold for equilibrium routine
+    // private final double velocitySettledConstant = 10; // velocity threshold for equilibrium routine
     private Debouncer velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
     private Debouncer accelerationDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
-
+    private double firstMovementCurrentAmps = Double.NaN;
+    private boolean firstMovementDetected;
+    private double firstMovementVoltage = Double.NaN;
 
     public CharacterizationRoutine(FFCharacterizationSamples samples, CharacterizationConstraints constraints,
             Motor motor) {
@@ -72,11 +74,11 @@ public class CharacterizationRoutine {
     }
 
     public Command waitTillStopped(SmartSubsystem subsystem) {
-        return Commands.runOnce(()->velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising))
-        .andThen(Commands.run(() -> {
-            motor.setVoltage(0);
-        }, subsystem)
-                .until(() -> velocitySettled()));
+        return Commands.runOnce(() -> velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising))
+                .andThen(Commands.run(() -> {
+                    motor.setVoltage(0);
+                }, subsystem)
+                        .until(() -> velocitySettled()));
     }
 
     public Command dynamicRoutine(SmartSubsystem subsystem, boolean inReverse) {
@@ -115,6 +117,66 @@ public class CharacterizationRoutine {
                     motor.setVoltage(0);
                     timer.stop();
                 });
+    }
+
+    public Command firstMovementRoutine(SmartSubsystem subsystem) {
+
+        return Commands.sequence(
+                waitTillStopped(subsystem),
+
+                Commands.runOnce(() -> {
+                    curVoltage = 0;
+                    firstMovementCurrentAmps = Double.NaN;
+                    firstMovementVoltage = Double.NaN;
+                    firstMovementDetected = false;
+
+                    SmartDashboard.putBoolean(
+                            subsystem.name + "/FirstMovement/Detected", false);
+                }),
+
+                Commands.run(() -> {
+                    double velocityRPM = Math.abs(motor.getVelocity());
+
+                    if (velocityRPM > constraints.velocityThreshold) {
+                        firstMovementCurrentAmps = motor.getCurrent();
+                        firstMovementVoltage = curVoltage;
+                        firstMovementDetected = true;
+
+                        SmartDashboard.putNumber(
+                                subsystem.name + "/FirstMovement/Current",
+                                firstMovementCurrentAmps);
+
+                        SmartDashboard.putBoolean(
+                                subsystem.name + "/FirstMovement/Detected", true);
+                        SmartDashboard.putNumber(
+                                subsystem.name + "/FirstMovement/Voltage",
+                                curVoltage);
+
+                        motor.stop();
+                        return;
+                    }
+
+                    curVoltage += constraints.firstMovementRampRate;
+
+                    if (curVoltage > constraints.maxVoltage) {
+                        throw new IllegalStateException(
+                                "Maximum voltage exceeded during first movement characterization");
+                    }
+
+                    motor.setVoltage(curVoltage);
+
+                    SmartDashboard.putNumber(
+                            subsystem.name + "/FirstMovement/Voltage", curVoltage);
+
+                    SmartDashboard.putNumber(
+                            subsystem.name + "/FirstMovement/Velocity", velocityRPM);
+
+                    SmartDashboard.putNumber(
+                            subsystem.name + "/FirstMovement/Current", motor.getCurrent());
+
+                }, subsystem).until(() -> firstMovementDetected)
+
+        ).finallyDo(interrupted -> motor.stop());
     }
 
     public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, boolean inReverse,
@@ -200,10 +262,22 @@ public class CharacterizationRoutine {
     }
 
     private boolean accelerationSettled() {
-        return accelerationDebouncer.calculate(Math.abs(getAcceleration()) < accelerationSettledConstant);
+        return accelerationDebouncer.calculate(Math.abs(getAcceleration()) < constraints.accelerationThreshold);
     }
 
     private boolean velocitySettled() {
-        return velocityDebouncer.calculate(Math.abs(motor.getVelocity()) < velocitySettledConstant);
+        return velocityDebouncer.calculate(Math.abs(motor.getVelocity()) < constraints.velocityThreshold);
+    }
+
+    public double getFirstMovementCurrentAmps() {
+        return firstMovementCurrentAmps;
+    }
+
+    public double getFirstMovementVoltage() {
+        return firstMovementVoltage;
+    }
+
+    public boolean wasFirstMovementDetected() {
+        return firstMovementDetected;
     }
 }

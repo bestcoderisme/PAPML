@@ -125,7 +125,7 @@ public class CTREMotor implements Motor {
      */
     @Override
     public double getCurrent() {
-        return motor.getSupplyCurrent().getValueAsDouble();
+        return motor.getStatorCurrent().getValueAsDouble();
     }
 
     /**

@@ -7,17 +7,20 @@ package frc.robot.papml;
         public final double quasistaticRampRate;
         public final double dynamicVoltage;
         public final double equilibriumRampRate;
+        public final double firstMovementRampRate;
+        public final double velocityThreshold;
+        public final double accelerationThreshold;
         public final RangeConstraints rangeConstraints;
 
         public static CharacterizationConstraints createDefaultFlywheel() {
-            return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.5, 12, 0, null);
+            return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.5, 12, 0, 0.05, 5, 10, null);
         }
 
         public static CharacterizationConstraints createDefaultDrivetrainModule() {
-            return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 1, 12, 0, null);
+            return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 1, 12, 0, 0.05, 5, 10, null);
         }
 
-        private CharacterizationConstraints(double maxVoltage, double maxVelocity, double timeLimit, double quasistaticRampRate, double dynamicVoltage, double equilibriumRampRate, RangeConstraints rangeConstraints) {
+        private CharacterizationConstraints(double maxVoltage, double maxVelocity, double timeLimit, double quasistaticRampRate, double dynamicVoltage, double equilibriumRampRate, double firstMovementRampRate, double velocityThreshold, double accelerationThreshold, RangeConstraints rangeConstraints) {
             if(maxVoltage <= 0) {
                 throw new IllegalArgumentException("maxVoltage must be greater than 0");
             }
@@ -42,13 +45,17 @@ package frc.robot.papml;
             if(maxVoltage>12){
                 throw new IllegalArgumentException("maxVoltage must be less than 12V for battery safety");
             }
+
             this.maxVoltage = maxVoltage;
             this.maxVelocity = maxVelocity;
             this.quasistaticRampRate = quasistaticRampRate;
             this.dynamicVoltage = dynamicVoltage;
             this.timeLimit = timeLimit;
+            this.firstMovementRampRate = firstMovementRampRate;
             this.rangeConstraints = rangeConstraints;
             this.equilibriumRampRate = equilibriumRampRate;
+            this.velocityThreshold = velocityThreshold;
+            this.accelerationThreshold = accelerationThreshold;
         }
 
         public CharacterizationConstraints withMaxVoltage(double maxVoltage) {
@@ -59,6 +66,9 @@ package frc.robot.papml;
                     this.quasistaticRampRate,
                     this.dynamicVoltage,
                     this.equilibriumRampRate,
+                    this.firstMovementRampRate,
+                    this.velocityThreshold,
+                    this.accelerationThreshold,
                     this.rangeConstraints);
         }
 
@@ -70,6 +80,9 @@ package frc.robot.papml;
                     this.quasistaticRampRate,
                     this.dynamicVoltage,
                     this.equilibriumRampRate,
+                    this.firstMovementRampRate,
+                    this.velocityThreshold,
+                    this.accelerationThreshold,
                     this.rangeConstraints);
         }
 
@@ -81,6 +94,9 @@ package frc.robot.papml;
                     quasistaticRampRate,
                     this.dynamicVoltage,
                     this.equilibriumRampRate,
+                    this.firstMovementRampRate,
+                    this.velocityThreshold, 
+                    this.accelerationThreshold,
                     this.rangeConstraints);
         }
 
@@ -92,6 +108,9 @@ package frc.robot.papml;
                     this.quasistaticRampRate,
                     dynamicVoltage,
                     this.equilibriumRampRate,
+                    this.firstMovementRampRate,
+                    this.velocityThreshold,
+                    this.accelerationThreshold,
                     this.rangeConstraints);
         }
 
@@ -103,6 +122,9 @@ package frc.robot.papml;
                     this.quasistaticRampRate,
                     this.dynamicVoltage,
                     this.equilibriumRampRate,
+                    this.firstMovementRampRate,
+                    this.velocityThreshold,
+                    this.accelerationThreshold,
                     new RangeConstraints(minPosition, maxPosition));
         }
 
@@ -114,6 +136,9 @@ package frc.robot.papml;
                 this.quasistaticRampRate,
                 this.dynamicVoltage,
                 this.equilibriumRampRate,
+                this.firstMovementRampRate,
+                this.velocityThreshold,
+                this.accelerationThreshold,
                 this.rangeConstraints);
         }
 
@@ -124,7 +149,10 @@ package frc.robot.papml;
                 this.timeLimit,
                 this.quasistaticRampRate,
                 this.dynamicVoltage,
-                equilibriumRampRate,
+                equilibriumRampRate, 
+                this.firstMovementRampRate,
+                this.velocityThreshold,
+                this.accelerationThreshold,
                 this.rangeConstraints);
         }
 

@@ -45,6 +45,15 @@ package frc.robot.papml;
             if(maxVoltage>12){
                 throw new IllegalArgumentException("maxVoltage must be less than 12V for battery safety");
             }
+            if(velocityThreshold >= 0) {
+                throw new IllegalArgumentException("velocityThreshold must be greater than 0");
+            }
+            if(accelerationThreshold >= 0) {
+                throw new IllegalArgumentException("accelerationThreshold must be greater than 0");
+            }
+            if(firstMovementRampRate == 0) {
+                throw new IllegalArgumentException("firstMovementRampRate must not be 0");
+            }
 
             this.maxVoltage = maxVoltage;
             this.maxVelocity = maxVelocity;
@@ -155,6 +164,48 @@ package frc.robot.papml;
                 this.accelerationThreshold,
                 this.rangeConstraints);
         }
+
+public CharacterizationConstraints withFirstMovementRampRate(double firstMovementRampRate) {
+    return new CharacterizationConstraints(
+            this.maxVoltage,
+            this.maxVelocity,
+            this.timeLimit,
+            this.quasistaticRampRate,
+            this.dynamicVoltage,
+            this.equilibriumRampRate,
+            firstMovementRampRate,
+            this.velocityThreshold,
+            this.accelerationThreshold,
+            this.rangeConstraints);
+}
+
+public CharacterizationConstraints withVelocityThreshold(double velocityThreshold) {
+    return new CharacterizationConstraints(
+            this.maxVoltage,
+            this.maxVelocity,
+            this.timeLimit,
+            this.quasistaticRampRate,
+            this.dynamicVoltage,
+            this.equilibriumRampRate,
+            this.firstMovementRampRate,
+            velocityThreshold,
+            this.accelerationThreshold,
+            this.rangeConstraints);
+}
+
+public CharacterizationConstraints withAccelerationThreshold(double accelerationThreshold) {
+    return new CharacterizationConstraints(
+            this.maxVoltage,
+            this.maxVelocity,
+            this.timeLimit,
+            this.quasistaticRampRate,
+            this.dynamicVoltage,
+            this.equilibriumRampRate,
+            this.firstMovementRampRate,
+            this.velocityThreshold,
+            accelerationThreshold,
+            this.rangeConstraints);
+}
 
         public boolean hasRangeConstraints() {
             return rangeConstraints != null;

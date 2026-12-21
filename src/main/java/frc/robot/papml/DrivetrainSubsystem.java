@@ -250,7 +250,7 @@ public class DrivetrainSubsystem extends SubsystemBase {
         return Commands.runOnce(() -> diagnoseVelocity(0.1), this);
     }
 
-    public Command runFirstMovementCalibrationCommand(boolean isForward) {
+    public Command runFirstMovementCalibrationCommand() {
         Command command = Commands.parallel();
         for (Module module : modules.values()) {
             command = command.alongWith(module.driveMotor.runFirstMovementCalibrationCommand());

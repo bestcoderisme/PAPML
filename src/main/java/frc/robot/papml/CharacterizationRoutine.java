@@ -1,6 +1,11 @@
 package frc.robot.papml;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.function.DoubleSupplier;
+
+import edu.wpi.first.math.Pair;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -14,13 +19,12 @@ public class CharacterizationRoutine {
     private Timer timer;
     private Motor motor;
     private double curVoltage;
-    private final double accelerationSettledConstant = 10; // acceleration threshold for dynamic routine
-    // private final double velocitySettledConstant = 10; // velocity threshold for equilibrium routine
     private Debouncer velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
     private Debouncer accelerationDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
     private double firstMovementCurrentAmps = Double.NaN;
     private boolean firstMovementDetected;
     private double firstMovementVoltage = Double.NaN;
+    private ArrayList<FirstMovementSample> movementSamples = new ArrayList<>();
 
     public CharacterizationRoutine(FFCharacterizationSamples samples, CharacterizationConstraints constraints,
             Motor motor) {
@@ -129,6 +133,7 @@ public class CharacterizationRoutine {
                     firstMovementCurrentAmps = Double.NaN;
                     firstMovementVoltage = Double.NaN;
                     firstMovementDetected = false;
+                    movementSamples.clear();
 
                     SmartDashboard.putBoolean(
                             subsystem.name + "/FirstMovement/Detected", false);
@@ -138,8 +143,11 @@ public class CharacterizationRoutine {
                     double velocityRPM = Math.abs(motor.getVelocity());
 
                     if (velocityRPM > constraints.velocityThreshold) {
-                        firstMovementCurrentAmps = motor.getCurrent();
-                        firstMovementVoltage = curVoltage;
+                        // firstMovementCurrentAmps = motor.getCurrent();
+                        // firstMovementVoltage = curVoltage;
+                        FirstMovementSample peakSample = Collections.max(movementSamples, Comparator.comparingDouble(FirstMovementSample::current));
+                        firstMovementCurrentAmps = peakSample.current();
+                        firstMovementVoltage = peakSample.voltage();
                         firstMovementDetected = true;
 
                         SmartDashboard.putNumber(
@@ -150,11 +158,13 @@ public class CharacterizationRoutine {
                                 subsystem.name + "/FirstMovement/Detected", true);
                         SmartDashboard.putNumber(
                                 subsystem.name + "/FirstMovement/Voltage",
-                                curVoltage);
+                                firstMovementVoltage);
 
                         motor.stop();
                         return;
                     }
+
+                    movementSamples.add(new FirstMovementSample(curVoltage, motor.getVelocity(), motor.getCurrent()));
 
                     curVoltage += constraints.firstMovementRampRate;
 
@@ -280,4 +290,8 @@ public class CharacterizationRoutine {
     public boolean wasFirstMovementDetected() {
         return firstMovementDetected;
     }
+
+
+    public record FirstMovementSample(double voltage, double velocity, double current) {}
+
 }

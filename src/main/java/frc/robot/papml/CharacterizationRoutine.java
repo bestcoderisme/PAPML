@@ -158,7 +158,7 @@ public class CharacterizationRoutine {
 
                     curVoltage += constraints.firstMovementRampRate;
 
-                    if (curVoltage > constraints.maxVoltage) {
+                    if (Math.abs(curVoltage) > constraints.maxVoltage) {
                         throw new IllegalStateException(
                                 "Maximum voltage exceeded during first movement characterization");
                     }

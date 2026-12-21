@@ -45,10 +45,10 @@ package frc.robot.papml;
             if(maxVoltage>12){
                 throw new IllegalArgumentException("maxVoltage must be less than 12V for battery safety");
             }
-            if(velocityThreshold >= 0) {
+            if(velocityThreshold <= 0) {
                 throw new IllegalArgumentException("velocityThreshold must be greater than 0");
             }
-            if(accelerationThreshold >= 0) {
+            if(accelerationThreshold <= 0) {
                 throw new IllegalArgumentException("accelerationThreshold must be greater than 0");
             }
             if(firstMovementRampRate == 0) {

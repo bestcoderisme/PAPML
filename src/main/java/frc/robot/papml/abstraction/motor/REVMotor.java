@@ -200,6 +200,15 @@ public class REVMotor implements Motor {
         }
     }
 
+    
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double getVoltage() {
+        return motor.getAppliedOutput() * motor.getBusVoltage();
+    }
+
     /**
      * {@inheritDoc}
      */

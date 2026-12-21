@@ -1,9 +1,12 @@
 package frc.robot.papml;
 
+import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.function.DoubleSupplier;
+
+import com.ctre.phoenix6.controls.VelocityVoltage;
 
 import edu.wpi.first.math.Pair;
 import edu.wpi.first.math.filter.Debouncer;
@@ -24,7 +27,9 @@ public class CharacterizationRoutine {
     private double firstMovementCurrentAmps = Double.NaN;
     private boolean firstMovementDetected;
     private double firstMovementVoltage = Double.NaN;
-    private ArrayList<FirstMovementSample> movementSamples = new ArrayList<>();
+    private ArrayList<voltageVelocityCurrentTriple> movementSamples = new ArrayList<>();
+    private ArrayList<voltageVelocityCurrentTriple> velocityDiagnosticSamples = new ArrayList<>();
+    private ArrayList<voltagePositionCurrentTriple> positionDiagnosticSamples = new ArrayList<>();
 
     public CharacterizationRoutine(FFCharacterizationSamples samples, CharacterizationConstraints constraints,
             Motor motor) {
@@ -145,7 +150,8 @@ public class CharacterizationRoutine {
                     if (velocityRPM > constraints.velocityThreshold) {
                         // firstMovementCurrentAmps = motor.getCurrent();
                         // firstMovementVoltage = curVoltage;
-                        FirstMovementSample peakSample = Collections.max(movementSamples, Comparator.comparingDouble(FirstMovementSample::current));
+                        voltageVelocityCurrentTriple peakSample = Collections.max(movementSamples,
+                                Comparator.comparingDouble(voltageVelocityCurrentTriple::current));
                         firstMovementCurrentAmps = peakSample.current();
                         firstMovementVoltage = peakSample.voltage();
                         firstMovementDetected = true;
@@ -164,7 +170,8 @@ public class CharacterizationRoutine {
                         return;
                     }
 
-                    movementSamples.add(new FirstMovementSample(curVoltage, motor.getVelocity(), motor.getCurrent()));
+                    movementSamples
+                            .add(new voltageVelocityCurrentTriple(curVoltage, motor.getVelocity(), motor.getCurrent()));
 
                     curVoltage += constraints.firstMovementRampRate;
 
@@ -254,6 +261,66 @@ public class CharacterizationRoutine {
                 dynamicRoutine(subsystem, true));
     }
 
+    public Command diagnoseVelocitySubsystem(SmartSubsystem subsystem, Runnable setVelocity, Runnable setVelocityToSafeEnding, double durationSeconds) {
+        return Commands.sequence(
+                Commands.runOnce(
+                        () -> {
+                            if(durationSeconds <= 0){
+                                throw new IllegalArgumentException("durationSeconds must be greater than 0");
+                            }
+                            velocityDiagnosticSamples.clear();
+                            setVelocity.run();
+                            timer.restart();
+                        }),
+                Commands.run(() -> {
+                    velocityDiagnosticSamples.add(new voltageVelocityCurrentTriple(
+                            motor.getVoltage(),
+                            motor.getVelocity(),
+                            motor.getCurrent()));
+                    SmartDashboard.putNumber(subsystem.name + "/Diagnostic/Voltage", motor.getVoltage());
+                    SmartDashboard.putNumber(subsystem.name + "/Diagnostic/Velocity", motor.getVelocity());
+                    SmartDashboard.putNumber(subsystem.name + "/Diagnostic/Current", motor.getCurrent());
+                }, subsystem).until(() -> timer.hasElapsed(durationSeconds)))
+                .finallyDo((interrupted) -> {
+                    setVelocityToSafeEnding.run();
+                    timer.stop();
+                });
+    }
+
+    public Command diagnosePositionSubsystem(SmartSubsystem subsystem, Runnable setPosition, Runnable setPositionToSafeEnding, double durationSeconds) {
+        return Commands.sequence(
+                Commands.runOnce(
+                        () -> {
+                            if(durationSeconds <= 0){
+                                throw new IllegalArgumentException("durationSeconds must be greater than 0");
+                            }
+                            positionDiagnosticSamples.clear();
+                            setPosition.run();
+                            timer.restart();
+                        }),
+                Commands.run(() -> {
+                    positionDiagnosticSamples.add(new voltagePositionCurrentTriple(
+                            motor.getVoltage(),
+                            motor.getPosition(),
+                            motor.getCurrent()));
+                    SmartDashboard.putNumber(subsystem.name + "/Diagnostic/Voltage", motor.getVoltage());
+                    SmartDashboard.putNumber(subsystem.name + "/Diagnostic/Position", motor.getPosition());
+                    SmartDashboard.putNumber(subsystem.name + "/Diagnostic/Current", motor.getCurrent());
+                }, subsystem).until(() -> timer.hasElapsed(durationSeconds)))
+                .finallyDo((interrupted) -> {
+                    setPositionToSafeEnding.run();
+                    timer.stop();
+                });
+    }
+
+    public ArrayList<voltageVelocityCurrentTriple> getDiagnosis() {
+        return velocityDiagnosticSamples;
+    }
+
+    public ArrayList<voltagePositionCurrentTriple> getPositionDiagnosis() {
+        return positionDiagnosticSamples;
+    }
+
     public void publishTelemetry(String name) {
         SmartDashboard.putNumber(name + "/AutoTune/Voltage", curVoltage);
     }
@@ -291,7 +358,10 @@ public class CharacterizationRoutine {
         return firstMovementDetected;
     }
 
+    public record voltageVelocityCurrentTriple(double voltage, double velocity, double current) {
+    }
 
-    public record FirstMovementSample(double voltage, double velocity, double current) {}
+    public record voltagePositionCurrentTriple(double voltage, double position, double current) {
+    }
 
 }

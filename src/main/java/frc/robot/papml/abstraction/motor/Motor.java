@@ -125,4 +125,6 @@ public interface Motor {
      * @return raw motor controller object
      */
     Object getRawMotor();
+
+    double getVoltage();
 }

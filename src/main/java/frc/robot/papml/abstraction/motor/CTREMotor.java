@@ -201,6 +201,15 @@ public class CTREMotor implements Motor {
         return motor.isConnected();
     }
 
+    
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double getVoltage() {
+        return motor.getMotorVoltage().getValueAsDouble();
+    }
+
     /**
      * {@inheritDoc}
      */

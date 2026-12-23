@@ -23,7 +23,7 @@ import frc.robot.papml.SmartSubsystem.ControlMode;
 import frc.robot.papml.abstraction.motor.Motor;
 
 public class NoGravityVelocitySubsystem extends SmartSubsystem {
-    public record VelocityDiagnosis(
+    public record NoGravityVelocitySubsystemDiagnosis(
             double targetRPM,
             double averageSteadyStateVelocity,
             double averageSteadyStateVoltage,
@@ -33,7 +33,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
             boolean moved) {
     }
 
-    private VelocityDiagnosis velocityDiagnosis;
+    private NoGravityVelocitySubsystemDiagnosis velocityDiagnosis;
     protected SimpleMotorFeedforward feedforward;
     protected CharacterizationRoutine routine;
 
@@ -210,14 +210,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
     }
 
     public Command runDiagnosis(double velocityRPM, double durationSeconds) {
-        return Commands.runOnce(() -> {
-            if (velocityRPM == 0) {
-                throw new IllegalArgumentException("velocityRPM cannot be 0");
-            }
-        }).andThen(routine.diagnoseVelocitySubsystem(this,
-                () -> setTargetRPM(velocityRPM),
-                () -> setTargetRPM(0),
-                durationSeconds)).andThen(Commands.runOnce(() -> {
+        return gatherDiagnosticData(velocityRPM, durationSeconds).andThen(Commands.runOnce(() -> {
                     ArrayList<CharacterizationRoutine.voltageVelocityCurrentTriple> diagnosis = routine.getDiagnosis();
 
                     if (diagnosis.isEmpty()) {
@@ -266,7 +259,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
                     boolean moved = diagnosis.stream()
                             .anyMatch(sample -> Math.abs(sample.velocity()) > 1);
 
-                    velocityDiagnosis = new VelocityDiagnosis(velocityRPM, averageVelocity, averageVoltage,
+                    velocityDiagnosis = new NoGravityVelocitySubsystemDiagnosis(velocityRPM, averageVelocity, averageVoltage,
                             averageCurrent, peakCurrent, averagePercentError, moved);
 
                     SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Target RPM",
@@ -285,7 +278,23 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
                 }));
     }
 
-    public VelocityDiagnosis getVelocityDiagnosis() {
+    public NoGravityVelocitySubsystemDiagnosis getVelocityDiagnosis() {
         return velocityDiagnosis;
+    }
+
+    public ArrayList<CharacterizationRoutine.voltageVelocityCurrentTriple> getDiagnosisSamples() {
+        return routine.getDiagnosis();
+    }
+
+    public Command gatherDiagnosticData(double velocityRPM, double durationSeconds) {
+        return Commands.runOnce(() -> {
+            if (velocityRPM == 0) {
+                throw new IllegalArgumentException("velocityRPM cannot be 0");
+            }
+            velocityDiagnosis = null;
+        }).andThen(routine.diagnoseVelocitySubsystem(this,
+                () -> setTargetRPM(velocityRPM),
+                () -> setTargetRPM(0),
+                durationSeconds));
     }
 }

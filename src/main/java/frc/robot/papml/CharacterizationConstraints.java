@@ -23,7 +23,7 @@ public class CharacterizationConstraints {
     }
 
     public static CharacterizationConstraints createDefaultArm(double minPositions, double maxPositions) {
-        return new CharacterizationConstraints(6, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.05, 6, 0, 0.05,
+        return new CharacterizationConstraints(6, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.05, 6, 0.01, 0.05,
                 5, 10, new RangeConstraints(minPositions, maxPositions));
     }
 

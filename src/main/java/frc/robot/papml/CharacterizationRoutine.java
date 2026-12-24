@@ -219,7 +219,7 @@ public class CharacterizationRoutine {
     }
 
     public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, boolean inReverse,
-            double startVoltage, boolean waitTillStopped) {
+            double startVoltage, boolean waitTillStopped, boolean towardMax) {
         int direction = inReverse ? -1 : 1;
         return Commands.sequence(
                 waitTillStopped ? waitTillStopped(subsystem) : Commands.none(),
@@ -249,8 +249,8 @@ public class CharacterizationRoutine {
                         .until(() -> timer.hasElapsed(constraints.timeLimit)
                                 || Math.abs(motor.getVelocity()) >= constraints.maxVelocity
                                 || Math.abs(curVoltage) >= constraints.maxVoltage
-                                || getAngleInRadians.getAsDouble() >= constraints.rangeConstraints.maxPosition
-                                || getAngleInRadians.getAsDouble() <= constraints.rangeConstraints.minPosition
+                                || (towardMax ? getAngleInRadians.getAsDouble() >= constraints.rangeConstraints.maxPosition
+                                : getAngleInRadians.getAsDouble() <= constraints.rangeConstraints.minPosition)
                         // || settled() //add another stop condition acceleration
                         )
         // ,
@@ -268,8 +268,8 @@ public class CharacterizationRoutine {
 
     public Command runEquilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians) {
         return Commands.sequence(
-                equilibriumRoutine(subsystem, getAngleInRadians, false, 0, true),
-                equilibriumRoutine(subsystem, getAngleInRadians, true, curVoltage, false))
+                equilibriumRoutine(subsystem, getAngleInRadians, false, 0, true, true),
+                equilibriumRoutine(subsystem, getAngleInRadians, true, curVoltage, false, false))
                 .finallyDo(() -> {
                     motor.setVoltage(0);
                     timer.stop();

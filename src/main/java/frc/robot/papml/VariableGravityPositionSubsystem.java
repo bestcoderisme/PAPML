@@ -51,8 +51,9 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         return Commands.runOnce(()->mode=ControlMode.CALIBRATING_FF)
         .andThen(Commands.run(() -> {
             motor.getMotor().setVoltage(voltage);
-        }, this)).until(() -> Math.abs(motor.getMotor().getVelocity()) > stoppedVelocityThreshold*2)
+        }, this)).until(() -> Math.abs(motor.getMotor().getVelocity()) > stoppedVelocityThreshold)
                 .andThen(Commands.waitUntil(() -> Math.abs(motor.getMotor().getVelocity()) < stoppedVelocityThreshold))
+                .andThen(Commands.waitSeconds(0.5))
                 .andThen(Commands.runOnce(() -> {
                     offsetSetter.run();
                     motor.getMotor().setVoltage(0);
@@ -90,7 +91,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         return routine.runEquilibriumRoutine(this, () -> motor.getAngleInRadians());
     }
 
-    
+
 
     @Override
     protected SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target) {
@@ -231,6 +232,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         routine.publishTelemetry(name);
         searchAlgorithmForkP.publishTelemetry(this);
         SmartDashboard.putNumber(name + "/CurrentPosition", motor.getAngleInRadians());
+        SmartDashboard.putNumber(name + "/CurrentPositionDegrees", motor.getAngleInRadians() * 180 / Math.PI);
         SmartDashboard.putNumber(name + "/AutoTune/Samples", samples.getSamples().size());
     }
 

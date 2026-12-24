@@ -43,7 +43,7 @@ public class RobotContainer {
       // REVMotor flyWheelMotorFollower = new REVMotor(new SparkFlex(19, MotorType.kBrushless));
       CTREMotor flyWheelMotorCTRE = new CTREMotor(new TalonFX(1));
       
-      arm = new VariableGravityPositionSubsystem("arm", flyWheelMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(90,303), 7.75, 180);
+      arm = new VariableGravityPositionSubsystem("arm", flyWheelMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(Math.toDegrees(225), Math.toDegrees(270)), 1, 180);
       // flyWheelMotorFollower.follow(flyWheelMotorLeader, true);
       // flyWheel = new NoGravityVelocitySubsystem("flyWheel", flyWheelMotorLeader, 0.005, 5, CharacterizationConstraints.createDefaultFlywheel(), 3000);
     // Configure the trigger bindings
@@ -76,7 +76,8 @@ public class RobotContainer {
     // m_driverController.a().onTrue(drivetrain.regressDriveSamples());
     // m_driverController.b().onTrue(drivetrain.setAllVelocities(3000))
     // m_driverController.a().onTrue(Commands.runOnce(()->talonFX.set(0.05)));
-    m_driverController.a().onTrue(arm.runIntoHardStopCalibrationDegrees(-0.6, 0.5, 303));
+    m_driverController.a().onTrue(arm.runIntoHardStopCalibrationDegrees(-0.6, 0.05, 57));
+    m_driverController.b().onTrue(arm.tuneFFWithEquilibriumTest());
   }
 
   /**

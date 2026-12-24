@@ -46,7 +46,7 @@ public class RobotContainer {
       CTREMotor armMotorCTRE = new CTREMotor(new TalonFX(1));
       armMotorCTRE.setInverted(true);
       
-      arm = new VariableGravityPositionSubsystem("arm", armMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(Math.toRadians(225), Math.toRadians(270)), 1, 180);
+      arm = new VariableGravityPositionSubsystem("arm", armMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(Math.toRadians(195), Math.toRadians(270)), 1, 180);
       // flyWheelMotorFollower.follow(flyWheelMotorLeader, true);
       // flyWheel = new NoGravityVelocitySubsystem("flyWheel", flyWheelMotorLeader, 0.005, 5, CharacterizationConstraints.createDefaultFlywheel(), 3000);
     // Configure the trigger bindings

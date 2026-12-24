@@ -243,7 +243,7 @@ public class CharacterizationRoutine {
                             samples.addSample(
                                     time,
                                     getAngleInRadians.getAsDouble(),
-                                    0,
+                                    getVelocityInRadiansPerSecond.getAsDouble(),
                                     curVoltage);
                         }).until(() -> velocitySettled()),
                         Commands.runOnce(() -> {

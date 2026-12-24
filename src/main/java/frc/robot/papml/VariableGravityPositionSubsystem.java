@@ -54,8 +54,8 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         return Commands.runOnce(()->mode=ControlMode.CALIBRATING_FF)
         .andThen(Commands.run(() -> {
             motor.getMotor().setVoltage(voltage);
-        }, this)).until(() -> Math.abs(motor.getMotor().getVelocity()) > stoppedVelocityThreshold)
-                .andThen(Commands.waitUntil(() -> Math.abs(motor.getMotor().getVelocity()) < stoppedVelocityThreshold))
+        }, this)).until(() -> Math.abs(motor.getVelocityInRadiansPerSecond()) > stoppedVelocityThreshold)
+                .andThen(Commands.waitUntil(() -> Math.abs(motor.getVelocityInRadiansPerSecond()) < stoppedVelocityThreshold))
                 .andThen(Commands.waitSeconds(0.5))
                 .andThen(Commands.runOnce(() -> {
                     offsetSetter.run();
@@ -92,7 +92,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     public Command tuneFFWithEquilibriumTest(Optional<DoubleSupplier> oppositeDirectionCorrectionIncremenetOptional, boolean towardMinFirst) {
         return Commands.runOnce(()->mode=ControlMode.CALIBRATING_FF)
-        .andThen(towardMinFirst ? routine.runEquilibriumRoutineTowardMinFirst(this, () -> motor.getAngleInRadians(), () -> motor.getMotor().getVelocity(), oppositeDirectionCorrectionIncremenetOptional) : routine.runEquilibriumRoutineTowardMaxFirst(this, () -> motor.getAngleInRadians(), () -> motor.getMotor().getVelocity(), oppositeDirectionCorrectionIncremenetOptional))
+        .andThen(towardMinFirst ? routine.runEquilibriumRoutineTowardMinFirst(this, () -> motor.getAngleInRadians(), () -> motor.getVelocityInRadiansPerSecond(), oppositeDirectionCorrectionIncremenetOptional) : routine.runEquilibriumRoutineTowardMaxFirst(this, () -> motor.getAngleInRadians(), () -> motor.getVelocityInRadiansPerSecond(), oppositeDirectionCorrectionIncremenetOptional))
         .finallyDo(()->mode=ControlMode.NORMAL);
     }
 
@@ -157,7 +157,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
             return Commands.none();
 
         return Commands.runOnce(() -> mode = ControlMode.CALIBRATING_FF, this)
-                .andThen(routine.runEquilibriumRoutineTowardMinFirst(this, () -> motor.getAngleInRadians(), () -> motor.getMotor().getVelocity(), Optional.empty()))
+                .andThen(routine.runEquilibriumRoutineTowardMinFirst(this, () -> motor.getAngleInRadians(), () -> motor.getVelocityInRadiansPerSecond(), Optional.empty()))
                 .finallyDo(() -> mode = ControlMode.NORMAL);
     }
 
@@ -211,6 +211,10 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
             return motor.getPosition() * 2 * Math.PI / gearRatio + offsetRadians;
         }
 
+        public double getVelocityInRadiansPerSecond() {
+            return motor.getVelocity() / 60 * 2 * Math.PI / gearRatio;
+        }
+
         public Motor getMotor() {
             return motor;
         }
@@ -243,7 +247,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     SmartDashboard.putNumber(name + "/AppliedVoltage", motor.getMotor().getVoltage());
     SmartDashboard.putNumber(name + "/FeedforwardVoltage",
-            feedforward.calculate(motor.getAngleInRadians(), 0));
+            feedforward.calculate(target, 0));
 
     }
 

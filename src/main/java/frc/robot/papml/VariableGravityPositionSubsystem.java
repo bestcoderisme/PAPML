@@ -173,7 +173,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     @Override
     double getVoltageFromPIDF() {
-        return pid.calculate(motor.getAngleInRadians(), target) + feedforward.calculate(target*20, 0);
+        return pid.calculate(motor.getAngleInRadians(), target) + feedforward.calculate(motor.getAngleInRadians(), 0);
     }
 
     public Command regressSamples(boolean calculatekGOnly) {
@@ -247,7 +247,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     SmartDashboard.putNumber(name + "/AppliedVoltage", motor.getMotor().getVoltage());
     SmartDashboard.putNumber(name + "/FeedforwardVoltage",
-            feedforward.calculate(target, 0));
+            feedforward.calculate(motor.getAngleInRadians(), 0));
 
     }
 

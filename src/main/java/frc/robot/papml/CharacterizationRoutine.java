@@ -273,6 +273,7 @@ public class CharacterizationRoutine {
 
     public Command runEquilibriumRoutineTowardMaxFirst(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, DoubleSupplier getVelocity, Optional<DoubleSupplier> oppositeDirectionCorrectionIncremenetOptional) {
         return Commands.sequence(
+            Commands.runOnce(() -> timer.restart()),
                 equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, false, 0, true, true, oppositeDirectionCorrectionIncremenetOptional),
                 equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, true, curVoltage, false, false, oppositeDirectionCorrectionIncremenetOptional))
                 .finallyDo(() -> {

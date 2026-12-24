@@ -151,7 +151,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
     public Command runFirstMovementCalibrationCommand() {
         return Commands.sequence(
                 Commands.runOnce(() -> mode = ControlMode.CALIBRATING_FF, this),
-                routine.firstMovementRoutine(this)).finallyDo(() -> mode = ControlMode.NORMAL);
+                routine.firstMovementRoutine(this, true)).finallyDo(() -> mode = ControlMode.NORMAL);
     }
 
     protected double getVoltageFromPIDF() {

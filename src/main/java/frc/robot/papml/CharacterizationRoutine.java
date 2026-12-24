@@ -128,7 +128,7 @@ public class CharacterizationRoutine {
                 });
     }
 
-    public Command firstMovementRoutine(SmartSubsystem subsystem) {
+    public Command firstMovementRoutine(SmartSubsystem subsystem, boolean usePeakCurrentDetection) {
 
         return Commands.sequence(
                 waitTillStopped(subsystem),
@@ -148,23 +148,45 @@ public class CharacterizationRoutine {
                     double velocityRPM = Math.abs(motor.getVelocity());
 
                     if (velocityRPM > constraints.velocityThreshold) {
-                        // firstMovementCurrentAmps = motor.getCurrent();
-                        // firstMovementVoltage = curVoltage;
-                        voltageVelocityCurrentTriple peakSample = Collections.max(movementSamples,
-                                Comparator.comparingDouble(voltageVelocityCurrentTriple::current));
-                        firstMovementCurrentAmps = peakSample.current();
-                        firstMovementVoltage = peakSample.voltage();
-                        firstMovementDetected = true;
+                        if (movementSamples.isEmpty()) {
+                            throw new IllegalStateException(
+                                    "No movement samples collected before first movement detected");
+                        }
+                        if (usePeakCurrentDetection) {
+                            // firstMovementCurrentAmps = motor.getCurrent();
+                            // firstMovementVoltage = curVoltage;
+                            voltageVelocityCurrentTriple peakSample = Collections.max(movementSamples,
+                                    Comparator.comparingDouble(sample -> Math.abs(sample.current())));
+                            firstMovementCurrentAmps = peakSample.current();
+                            firstMovementVoltage = peakSample.voltage();
+                            firstMovementDetected = true;
 
-                        SmartDashboard.putNumber(
-                                subsystem.name + "/FirstMovement/Current",
-                                firstMovementCurrentAmps);
+                            SmartDashboard.putNumber(
+                                    subsystem.name + "/FirstMovement/Final/Current",
+                                    firstMovementCurrentAmps);
 
-                        SmartDashboard.putBoolean(
-                                subsystem.name + "/FirstMovement/Detected", true);
-                        SmartDashboard.putNumber(
-                                subsystem.name + "/FirstMovement/Voltage",
-                                firstMovementVoltage);
+                            SmartDashboard.putBoolean(
+                                    subsystem.name + "/FirstMovement/Final/Detected", true);
+                            SmartDashboard.putNumber(
+                                    subsystem.name + "/FirstMovement/Final/Voltage",
+                                    firstMovementVoltage);
+                        } else {
+                            voltageVelocityCurrentTriple firstMovementSample = movementSamples
+                                    .get(movementSamples.size() - 1);
+                            firstMovementCurrentAmps = firstMovementSample.current();
+                            firstMovementVoltage = firstMovementSample.voltage();
+                            firstMovementDetected = true;
+
+                            SmartDashboard.putNumber(
+                                    subsystem.name + "/FirstMovement/Final/Current",
+                                    firstMovementCurrentAmps);
+
+                            SmartDashboard.putBoolean(
+                                    subsystem.name + "/FirstMovement/Final/Detected", true);
+                            SmartDashboard.putNumber(
+                                    subsystem.name + "/FirstMovement/Final/Voltage",
+                                    firstMovementVoltage);
+                        }
 
                         motor.stop();
                         return;
@@ -210,8 +232,7 @@ public class CharacterizationRoutine {
                 }),
 
                 Commands.repeatingSequence(
-                        Commands.waitUntil(() -> velocitySettled()),
-                        Commands.runOnce(() -> {
+                        Commands.run(() -> {
                             double time = timer.get();
 
                             samples.addSample(
@@ -219,6 +240,8 @@ public class CharacterizationRoutine {
                                     getAngleInRadians.getAsDouble(),
                                     0,
                                     curVoltage);
+                        }).until(() -> velocitySettled()),
+                        Commands.runOnce(() -> {
 
                             curVoltage += constraints.equilibriumRampRate * direction;
                             motor.setVoltage(curVoltage);
@@ -261,11 +284,12 @@ public class CharacterizationRoutine {
                 dynamicRoutine(subsystem, true));
     }
 
-    public Command diagnoseVelocitySubsystem(SmartSubsystem subsystem, Runnable setVelocity, Runnable setVelocityToSafeEnding, double durationSeconds) {
+    public Command diagnoseVelocitySubsystem(SmartSubsystem subsystem, Runnable setVelocity,
+            Runnable setVelocityToSafeEnding, double durationSeconds) {
         return Commands.sequence(
                 Commands.runOnce(
                         () -> {
-                            if(durationSeconds <= 0){
+                            if (durationSeconds <= 0) {
                                 throw new IllegalArgumentException("durationSeconds must be greater than 0");
                             }
                             velocityDiagnosticSamples.clear();
@@ -287,11 +311,12 @@ public class CharacterizationRoutine {
                 });
     }
 
-    public Command diagnosePositionSubsystem(SmartSubsystem subsystem, Runnable setPosition, Runnable setPositionToSafeEnding, double durationSeconds) {
+    public Command diagnosePositionSubsystem(SmartSubsystem subsystem, Runnable setPosition,
+            Runnable setPositionToSafeEnding, double durationSeconds) {
         return Commands.sequence(
                 Commands.runOnce(
                         () -> {
-                            if(durationSeconds <= 0){
+                            if (durationSeconds <= 0) {
                                 throw new IllegalArgumentException("durationSeconds must be greater than 0");
                             }
                             positionDiagnosticSamples.clear();

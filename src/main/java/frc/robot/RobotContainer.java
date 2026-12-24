@@ -8,8 +8,11 @@ import frc.robot.Constants.OperatorConstants;
 import frc.robot.papml.CharacterizationConstraints;
 import frc.robot.papml.DrivetrainSubsystem;
 import frc.robot.papml.NoGravityVelocitySubsystem;
+import frc.robot.papml.VariableGravityPositionSubsystem;
+import frc.robot.papml.abstraction.motor.CTREMotor;
 import frc.robot.papml.abstraction.motor.REVMotor;
 
+import com.ctre.phoenix6.hardware.TalonFX;
 import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 
@@ -26,19 +29,23 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
  */
 public class RobotContainer {
   // The robot's subsystems and commands are defined here...
-  DrivetrainSubsystem drivetrain= new DrivetrainSubsystem("Drivetrain").usePAPMLStandardizedCTREModuleConfiguration(getClass(), getClass());
+  // DrivetrainSubsystem drivetrain= new DrivetrainSubsystem("Drivetrain").usePAPMLStandardizedCTREModuleConfiguration(getClass(), getClass());
   // Replace with CommandPS4Controller or CommandJoystick if needed
   private final CommandXboxController m_driverController =
       new CommandXboxController(OperatorConstants.kDriverControllerPort);
-  
-  private NoGravityVelocitySubsystem flyWheel;
+
+  // private NoGravityVelocitySubsystem flyWheel;
+  private VariableGravityPositionSubsystem arm;
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
-      REVMotor flyWheelMotorLeader = new REVMotor(new SparkFlex(18, MotorType.kBrushless));
-      REVMotor flyWheelMotorFollower = new REVMotor(new SparkFlex(19, MotorType.kBrushless));
-      flyWheelMotorFollower.follow(flyWheelMotorLeader, true);
-      flyWheel = new NoGravityVelocitySubsystem("flyWheel", flyWheelMotorLeader, 0.005, 5, CharacterizationConstraints.createDefaultFlywheel(), 3000);
+      // REVMotor flyWheelMotorLeader = new REVMotor(new SparkFlex(18, MotorType.kBrushless));
+      // REVMotor flyWheelMotorFollower = new REVMotor(new SparkFlex(19, MotorType.kBrushless));
+      CTREMotor flyWheelMotorCTRE = new CTREMotor(new TalonFX(1));
+      
+      arm = new VariableGravityPositionSubsystem("arm", flyWheelMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(90,303), 7.75, 180);
+      // flyWheelMotorFollower.follow(flyWheelMotorLeader, true);
+      // flyWheel = new NoGravityVelocitySubsystem("flyWheel", flyWheelMotorLeader, 0.005, 5, CharacterizationConstraints.createDefaultFlywheel(), 3000);
     // Configure the trigger bindings
     configureBindings();
   }
@@ -62,12 +69,14 @@ public class RobotContainer {
     // m_driverController.y().onTrue(flyWheel.regressSamples());
     // m_driverController.x().onTrue(Commands.runOnce(() -> flyWheel.setTargetRPM(1000)));
     // m_driverController.b().onTrue(flyWheel.calculatePIDGains());
-    m_driverController.back().and(m_driverController.y()).whileTrue(drivetrain.runDriveDynamicCalibrationCommand(true));
-    m_driverController.back().and(m_driverController.x()).whileTrue(drivetrain.runDriveDynamicCalibrationCommand(false));
-    m_driverController.start().and(m_driverController.y()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(true));
-    m_driverController.start().and(m_driverController.x()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(false));
-    m_driverController.a().onTrue(drivetrain.regressDriveSamples());
-    m_driverController.b().onTrue(drivetrain.setAllVelocities(3000));
+    // m_driverController.back().and(m_driverController.y()).whileTrue(drivetrain.runDriveDynamicCalibrationCommand(true));
+    // m_driverController.back().and(m_driverController.x()).whileTrue(drivetrain.runDriveDynamicCalibrationCommand(false));
+    // m_driverController.start().and(m_driverController.y()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(true));
+    // m_driverController.start().and(m_driverController.x()).whileTrue(drivetrain.runDriveQuasistaticCalibrationCommand(false));
+    // m_driverController.a().onTrue(drivetrain.regressDriveSamples());
+    // m_driverController.b().onTrue(drivetrain.setAllVelocities(3000))
+    // m_driverController.a().onTrue(Commands.runOnce(()->talonFX.set(0.05)));
+    m_driverController.a().onTrue(arm.runIntoHardStopCalibrationDegrees(-0.6, 0.5, 303));
   }
 
   /**

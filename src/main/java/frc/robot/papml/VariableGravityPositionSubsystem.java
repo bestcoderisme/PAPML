@@ -46,9 +46,12 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
     }
 
     private Command runIntoHardStopCalibration(double voltage, double stoppedVelocityThreshold, Runnable offsetSetter) {
-        return Commands.run(() -> {
+        if(mode == ControlMode.DISABLED)
+            return Commands.none();
+        return Commands.runOnce(()->mode=ControlMode.CALIBRATING_FF)
+        .andThen(Commands.run(() -> {
             motor.getMotor().setVoltage(voltage);
-        }, this).until(() -> Math.abs(motor.getMotor().getVelocity()) > stoppedVelocityThreshold)
+        }, this)).until(() -> Math.abs(motor.getMotor().getVelocity()) > stoppedVelocityThreshold*2)
                 .andThen(Commands.waitUntil(() -> Math.abs(motor.getMotor().getVelocity()) < stoppedVelocityThreshold))
                 .andThen(Commands.runOnce(() -> {
                     offsetSetter.run();
@@ -56,7 +59,10 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
                     SmartDashboard.putNumber(name + "/Offset", motor.offsetRadians);
                     Preferences.setDouble(name + "/Offset", motor.offsetRadians);
                 })).withTimeout(5)
-                .finallyDo(()->{motor.getMotor().setVoltage(0);});
+                .finallyDo(()->{
+                    motor.getMotor().setVoltage(0); 
+                    mode = ControlMode.NORMAL;
+                });
     }
 
     public Command runIntoHardStopCalibrationDegrees(double voltage, double stoppedVelocityThreshold,
@@ -79,6 +85,12 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
             motor.setOffsetFromCurrentRotations(rotationsAtHardStop);
         });
     }
+
+    public Command tuneFFWithEquilibriumTest(){
+        return routine.runEquilibriumRoutine(this, () -> motor.getAngleInRadians());
+    }
+
+    
 
     @Override
     protected SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target) {
@@ -161,6 +173,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         return super.regressSamples(false, true);
     }
 
+    
     private class ArmMotor {
         private final Motor motor;
         private final double gearRatio;

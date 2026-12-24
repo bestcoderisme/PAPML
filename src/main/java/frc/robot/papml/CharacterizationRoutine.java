@@ -4,6 +4,7 @@ import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Optional;
 import java.util.function.DoubleSupplier;
 
 import com.ctre.phoenix6.controls.VelocityVoltage;
@@ -218,8 +219,8 @@ public class CharacterizationRoutine {
         ).finallyDo(interrupted -> motor.stop());
     }
 
-    public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, boolean inReverse,
-            double startVoltage, boolean waitTillStopped, boolean towardMax) {
+    public Command equilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, DoubleSupplier getVelocityInRadiansPerSecond, boolean inReverse,
+            double startVoltage, boolean waitTillStopped, boolean towardMax, Optional<DoubleSupplier> oppositeDirectionCorrectionIncremenetOptional) {
         int direction = inReverse ? -1 : 1;
         return Commands.sequence(
                 waitTillStopped ? waitTillStopped(subsystem) : Commands.none(),
@@ -233,6 +234,10 @@ public class CharacterizationRoutine {
 
                 Commands.repeatingSequence(
                         Commands.run(() -> {
+                            if(oppositeDirectionCorrectionIncremenetOptional.isPresent() && Math.signum(getVelocityInRadiansPerSecond.getAsDouble()) == -direction) {
+                                curVoltage += Math.abs(oppositeDirectionCorrectionIncremenetOptional.get().getAsDouble()) * direction;
+                                motor.setVoltage(curVoltage);
+                            }
                             double time = timer.get();
 
                             samples.addSample(
@@ -266,10 +271,20 @@ public class CharacterizationRoutine {
         );
     }
 
-    public Command runEquilibriumRoutine(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians) {
+    public Command runEquilibriumRoutineTowardMaxFirst(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, DoubleSupplier getVelocity, Optional<DoubleSupplier> oppositeDirectionCorrectionIncremenetOptional) {
         return Commands.sequence(
-                equilibriumRoutine(subsystem, getAngleInRadians, false, 0, true, true),
-                equilibriumRoutine(subsystem, getAngleInRadians, true, curVoltage, false, false))
+                equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, false, 0, true, true, oppositeDirectionCorrectionIncremenetOptional),
+                equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, true, curVoltage, false, false, oppositeDirectionCorrectionIncremenetOptional))
+                .finallyDo(() -> {
+                    motor.setVoltage(0);
+                    timer.stop();
+                });
+    }
+
+    public Command runEquilibriumRoutineTowardMinFirst(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, DoubleSupplier getVelocity, Optional<DoubleSupplier> oppositeDirectionCorrectionIncremenetOptional) {
+        return Commands.sequence(
+                equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, true, 0, true, false, oppositeDirectionCorrectionIncremenetOptional),
+                equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, false, curVoltage, false, true, oppositeDirectionCorrectionIncremenetOptional))
                 .finallyDo(() -> {
                     motor.setVoltage(0);
                     timer.stop();

@@ -1,9 +1,12 @@
 package frc.robot.papml;
 
+import java.lang.StackWalker.Option;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
+import java.util.function.DoubleSupplier;
 
 import edu.wpi.first.math.controller.ArmFeedforward;
 import edu.wpi.first.math.filter.Debouncer;
@@ -87,8 +90,10 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         });
     }
 
-    public Command tuneFFWithEquilibriumTest(){
-        return routine.runEquilibriumRoutine(this, () -> motor.getAngleInRadians());
+    public Command tuneFFWithEquilibriumTest(Optional<DoubleSupplier> oppositeDirectionCorrectionIncremenetOptional, boolean towardMinFirst) {
+        return Commands.runOnce(()->mode=ControlMode.CALIBRATING_FF)
+        .andThen(towardMinFirst ? routine.runEquilibriumRoutineTowardMinFirst(this, () -> motor.getAngleInRadians(), () -> motor.getMotor().getVelocity(), oppositeDirectionCorrectionIncremenetOptional) : routine.runEquilibriumRoutineTowardMaxFirst(this, () -> motor.getAngleInRadians(), () -> motor.getMotor().getVelocity(), oppositeDirectionCorrectionIncremenetOptional))
+        .finallyDo(()->mode=ControlMode.NORMAL);
     }
 
 
@@ -145,13 +150,14 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         feedforward = new ArmFeedforward(coeffs.kS, coeffs.kG, coeffs.kV, coeffs.kA);
     }
 
+    //figure out later what to do with optional
     @Override
     Command calculateFFGains() {
         if (mode == ControlMode.DISABLED)
             return Commands.none();
 
         return Commands.runOnce(() -> mode = ControlMode.CALIBRATING_FF, this)
-                .andThen(routine.runEquilibriumRoutine(this, () -> motor.getAngleInRadians()))
+                .andThen(routine.runEquilibriumRoutineTowardMinFirst(this, () -> motor.getAngleInRadians(), () -> motor.getMotor().getVelocity(), Optional.empty()))
                 .finallyDo(() -> mode = ControlMode.NORMAL);
     }
 
@@ -167,7 +173,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     @Override
     double getVoltageFromPIDF() {
-        return pid.calculate(motor.getAngleInRadians(), target) + feedforward.calculate(motor.getAngleInRadians(), 0);
+        return pid.calculate(motor.getAngleInRadians(), target) + feedforward.calculate(target, 0);
     }
 
     public Command regressSamples() {
@@ -234,6 +240,11 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         SmartDashboard.putNumber(name + "/CurrentPosition", motor.getAngleInRadians());
         SmartDashboard.putNumber(name + "/CurrentPositionDegrees", motor.getAngleInRadians() * 180 / Math.PI);
         SmartDashboard.putNumber(name + "/AutoTune/Samples", samples.getSamples().size());
+
+    SmartDashboard.putNumber(name + "/AppliedVoltage", motor.getMotor().getVoltage());
+    SmartDashboard.putNumber(name + "/FeedforwardVoltage",
+            feedforward.calculate(motor.getAngleInRadians(), 0));
+
     }
 
     @Override

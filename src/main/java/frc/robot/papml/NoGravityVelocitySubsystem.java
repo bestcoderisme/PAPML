@@ -133,7 +133,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
     }
 
     public Command regressSamples() {
-        return super.regressSamples(true, false);
+        return super.regressSamples(true, false, false);
     }
 
     public Command runQuasistaticCalibrationCommand(boolean isForward) {

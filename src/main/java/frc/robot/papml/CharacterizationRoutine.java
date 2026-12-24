@@ -225,7 +225,7 @@ public class CharacterizationRoutine {
         return Commands.sequence(
                 waitTillStopped ? waitTillStopped(subsystem) : Commands.none(),
                 Commands.runOnce(() -> {
-                    timer.restart();
+                    // timer.restart();
                     velocityDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
                     accelerationDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
                     curVoltage = startVoltage;
@@ -283,6 +283,7 @@ public class CharacterizationRoutine {
 
     public Command runEquilibriumRoutineTowardMinFirst(SmartSubsystem subsystem, DoubleSupplier getAngleInRadians, DoubleSupplier getVelocity, Optional<DoubleSupplier> oppositeDirectionCorrectionIncremenetOptional) {
         return Commands.sequence(
+                Commands.runOnce(() -> timer.restart()),
                 equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, true, 0, true, false, oppositeDirectionCorrectionIncremenetOptional),
                 equilibriumRoutine(subsystem, getAngleInRadians, getVelocity, false, curVoltage, false, true, oppositeDirectionCorrectionIncremenetOptional))
                 .finallyDo(() -> {

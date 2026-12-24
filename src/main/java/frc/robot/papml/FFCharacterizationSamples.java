@@ -3,6 +3,8 @@ package frc.robot.papml;
 import java.util.ArrayList;
 import java.util.List;
 
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+
 public class FFCharacterizationSamples {
 
     public enum GravityMode {
@@ -59,5 +61,22 @@ public class FFCharacterizationSamples {
             sum += Math.abs(sample.velocity);
         }
         return sum / samples.size();
+    }
+
+    public void postAllSamplesToSmartDashboard(String name) {
+        //craetes a single smartdashboard that has all samples in one long string.
+        StringBuilder sb = new StringBuilder();
+        for (FFCharacterizationSample sample : samples) {
+            sb.append("Time: ")
+              .append(sample.time)
+              .append(", Position: ")
+              .append(sample.position)
+              .append(", Velocity: ")
+              .append(sample.velocity)
+              .append(", Voltage: ")
+              .append(sample.voltage)
+              .append("\n");
+        }
+        SmartDashboard.putString(name + "/AllSamples", sb.toString());
     }
 }

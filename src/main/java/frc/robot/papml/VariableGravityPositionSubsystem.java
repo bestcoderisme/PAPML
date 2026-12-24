@@ -173,11 +173,11 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     @Override
     double getVoltageFromPIDF() {
-        return pid.calculate(motor.getAngleInRadians(), target) + feedforward.calculate(target, 0);
+        return pid.calculate(motor.getAngleInRadians(), target) + feedforward.calculate(target*20, 0);
     }
 
-    public Command regressSamples() {
-        return super.regressSamples(false, true);
+    public Command regressSamples(boolean calculatekGOnly) {
+        return super.regressSamples(false, true, calculatekGOnly);
     }
 
     

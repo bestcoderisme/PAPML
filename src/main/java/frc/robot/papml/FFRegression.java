@@ -13,13 +13,19 @@ public class FFRegression {
     private double[][] inputs;
     FFCharacterizationSamples samples;
     boolean equilibriumTest;
+    boolean calculatekGOnly;
 
-    public FFRegression(FFCharacterizationSamples samples, boolean filterLowVelocity, boolean equilibriumTest) {
+    public FFRegression(FFCharacterizationSamples samples, boolean filterLowVelocity, boolean equilibriumTest, boolean calculatekGOnly) {
         if(samples.getGravityMode() == GravityMode.NONE && equilibriumTest){
             throw new IllegalArgumentException("Equilibrium test cannot be performed with GravityMode.NONE");
         }
+        if(samples.getGravityMode() != GravityMode.COSINE && calculatekGOnly){
+            throw new IllegalArgumentException("kG only calculation is supported by GravityMode.COSINE alone");
+        }
+
         this.samples = samples;
         this.equilibriumTest = equilibriumTest;
+        this.calculatekGOnly = calculatekGOnly;
         this.regression = new OLSMultipleLinearRegression();
         regression.setNoIntercept(true);
         if (filterLowVelocity) {
@@ -71,6 +77,9 @@ public class FFRegression {
         double[] coeffs = regression.estimateRegressionParameters();
         if (samples.getGravityMode() == GravityMode.NONE) {
             return new FFConstants(coeffs[0], coeffs[1], coeffs[2], 0);
+        }
+        if (calculatekGOnly) {
+            return new FFConstants(0, 0, 0, coeffs[3]);
         }
         if (equilibriumTest) {
             return new FFConstants(coeffs[0], coeffs[1], coeffs[2], coeffs[3]);

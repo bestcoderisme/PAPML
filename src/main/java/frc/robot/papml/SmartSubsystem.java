@@ -62,9 +62,9 @@ public abstract class SmartSubsystem extends SubsystemBase{
             pid.setD(constant);
         }, "kD", target);
     }
-    public Command regressSamples(boolean filterLowVelocity, boolean equilibriumTest){
+    public Command regressSamples(boolean filterLowVelocity, boolean equilibriumTest, boolean calculatekGOnly){
         return Commands.runOnce(()->{
-            regressor = new FFRegression(samples, filterLowVelocity, equilibriumTest);
+            regressor = new FFRegression(samples, filterLowVelocity, equilibriumTest, calculatekGOnly);
             FFConstants coeffs = regressor.getCoefficients();
             coeffs.publishToSmartDashboard(name);
             coeffs.publishToPreferences(name);
@@ -106,6 +106,7 @@ public abstract class SmartSubsystem extends SubsystemBase{
 
     protected void publishTelemetry(){
         SmartDashboard.putString(name + "/ControlMode", mode.toString());
+        samples.postAllSamplesToSmartDashboard(name);
     }
 
     protected void backgroundTasks(){

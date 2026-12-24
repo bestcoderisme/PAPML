@@ -37,7 +37,7 @@ public class RobotContainer {
       new CommandXboxController(OperatorConstants.kDriverControllerPort);
 
   // private NoGravityVelocitySubsystem flyWheel;
-  private VariableGravityPositionSubsystem arm;
+  public VariableGravityPositionSubsystem arm;
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
@@ -81,7 +81,7 @@ public class RobotContainer {
     // m_driverController.a().onTrue(Commands.runOnce(()->talonFX.set(0.05)));
     m_driverController.a().onTrue(arm.runIntoHardStopCalibrationDegrees(0.6, 0.05, 303));
     m_driverController.b().onTrue(arm.tuneFFWithEquilibriumTest(Optional.empty(), true));
-    m_driverController.x().onTrue(arm.regressSamples());
+    m_driverController.x().onTrue(arm.regressSamples(true));
     m_driverController.y().onTrue(arm.setTargetPositionCmd(Math.toRadians(180)));
   }
 

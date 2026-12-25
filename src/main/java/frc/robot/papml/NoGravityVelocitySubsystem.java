@@ -89,6 +89,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
                     reachedCalibrationTarget.set(false);
                     resetOscillationTracking();
                     lastTime = maxSettleTime;
+                    currentTime = maxSettleTime;
                 }),
                 Commands.waitUntil(() -> Math.abs(motor.getVelocity()) < 10),
                 Commands.runOnce(

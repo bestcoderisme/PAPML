@@ -120,6 +120,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
                     reachedCalibrationTarget.set(false);
                     resetOscillationTracking();
                     lastTime = maxSettleTime;
+                    currentTime = maxSettleTime;
                 }),
                 Commands.waitUntil(
                         () -> Math.abs(motor.getAngleInRadians() - rangeConstraints.minPosition) < accuracyThreshold),

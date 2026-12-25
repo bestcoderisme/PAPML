@@ -54,13 +54,13 @@ public abstract class SmartSubsystem extends SubsystemBase{
         this.oscillationLimit = oscillationLimit;
     }
 
-    protected void initializeSearchAlgorithms(double target){
+    protected void initializeSearchAlgorithms(double target, double maxSettleTime) {
         searchAlgorithmForkP = createSearchAlgorithm((double constant) -> {
             pid.setP(constant);
-        }, "kP", target);
+        }, "kP", target, maxSettleTime);
         searchAlgorithmForkD = createSearchAlgorithm((double constant) -> {
             pid.setD(constant);
-        }, "kD", target);
+        }, "kD", target, maxSettleTime);
     }
     public Command regressSamples(boolean filterLowVelocity, boolean equilibriumTest, boolean calculatekGOnly){
         return Commands.runOnce(()->{
@@ -125,7 +125,7 @@ public abstract class SmartSubsystem extends SubsystemBase{
         backgroundTasks();
     }
 
-    abstract SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target);
+    abstract SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target, double maxSettleTime);
 
     protected void checkForOscillation(double currentValue, double targetValue) {
         double error = currentValue - targetValue;

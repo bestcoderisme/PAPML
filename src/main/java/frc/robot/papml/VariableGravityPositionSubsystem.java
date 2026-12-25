@@ -24,6 +24,19 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
     ArmMotor motor;
 
     public VariableGravityPositionSubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit,
+            CharacterizationConstraints constraints, double gearRatio, double targetPositionForPIDTuning, double maxSettleTimeForPIDTuning) {
+        super(name, motor, accuracyThreshold, oscillationLimit);
+        this.motor = new ArmMotor(motor, gearRatio);
+        samples = new FFCharacterizationSamples(FFCharacterizationSamples.GravityMode.COSINE);
+        FFConstants FFconstants = FFConstants.getFFFromPreferences(name);
+        feedforward = new ArmFeedforward(FFconstants.kS, FFconstants.kG, FFconstants.kV, FFconstants.kA);
+        this.routine = new CharacterizationRoutine(samples, constraints, motor);
+        this.rangeConstraints = constraints.rangeConstraints;
+        this.debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+        initializeSearchAlgorithms(targetPositionForPIDTuning, maxSettleTimeForPIDTuning);
+        initializeSmartDashboard();
+    }
+    public VariableGravityPositionSubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit,
             CharacterizationConstraints constraints, double gearRatio, double targetPositionForPIDTuning) {
         super(name, motor, accuracyThreshold, oscillationLimit);
         this.motor = new ArmMotor(motor, gearRatio);
@@ -33,7 +46,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         this.routine = new CharacterizationRoutine(samples, constraints, motor);
         this.rangeConstraints = constraints.rangeConstraints;
         this.debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
-        initializeSearchAlgorithms(targetPositionForPIDTuning);
+        initializeSearchAlgorithms(targetPositionForPIDTuning, 3.0);
         initializeSmartDashboard();
     }
 
@@ -99,13 +112,14 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
 
     @Override
-    protected SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target) {
+    protected SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target, double maxSettleTime) {
         AtomicBoolean reachedCalibrationTarget = new AtomicBoolean(false);
         DoubleFunction<Command> test = (double constant) -> Commands.sequence(
                 Commands.runOnce(() -> {
                     setTargetPosition(rangeConstraints.minPosition); // set to minimum not zero
                     reachedCalibrationTarget.set(false);
                     resetOscillationTracking();
+                    lastTime = maxSettleTime;
                 }),
                 Commands.waitUntil(
                         () -> Math.abs(motor.getAngleInRadians() - rangeConstraints.minPosition) < accuracyThreshold),
@@ -123,11 +137,11 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
                             }
                             reachedCalibrationTarget.set(isPositionSettled());
                             return reachedCalibrationTarget.get();
-                        }).withTimeout(3),
+                        }).withTimeout(maxSettleTime),
                 Commands.runOnce(
                         () -> {
                             lastTime = currentTime;
-                            currentTime = reachedCalibrationTarget.get() ? timer.get() : 3;
+                            currentTime = reachedCalibrationTarget.get() ? timer.get() : maxSettleTime;
                             setTargetPosition(rangeConstraints.minPosition); // set to minimum not zero
                             motor.getMotor().stop();
                         }));

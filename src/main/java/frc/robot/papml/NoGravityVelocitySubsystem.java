@@ -38,6 +38,27 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
     protected CharacterizationRoutine routine;
 
     public NoGravityVelocitySubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit,
+            CharacterizationConstraints constraints, double targetRPM, double maxSettleTimeForPIDTuning) {
+        super(name, motor, accuracyThreshold, oscillationLimit);
+        samples = new FFCharacterizationSamples(GravityMode.NONE);
+        FFConstants FFconstants = FFConstants.getFFFromPreferences(name);
+        this.feedforward = new SimpleMotorFeedforward(FFconstants.kS, FFconstants.kV, FFconstants.kA);
+        this.routine = new CharacterizationRoutine(samples, constraints, motor);
+
+        this.debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
+
+        initializeSearchAlgorithms(targetRPM, maxSettleTimeForPIDTuning);
+        initializeSmartDashboard();
+
+        // SmartDashboard.putNumber(name+" subsystem kS", feedforward.getKs());
+        // SmartDashboard.putNumber(name+" subsystem kV", feedforward.getKv());
+        // SmartDashboard.putNumber(name+" subsystem kA", feedforward.getKa());
+        // SmartDashboard.putNumber(name+" subsystem kP", pid.getP());
+        // SmartDashboard.putNumber(name+" subsystem kI", pid.getI());
+        // SmartDashboard.putNumber(name+" subsystem kD", pid.getD());
+        // SmartDashboard.putNumber(name+" subsystem targetRPM", targetRPM);
+    }
+    public NoGravityVelocitySubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit,
             CharacterizationConstraints constraints, double targetRPM) {
         super(name, motor, accuracyThreshold, oscillationLimit);
         samples = new FFCharacterizationSamples(GravityMode.NONE);
@@ -47,7 +68,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
 
         this.debouncer = new Debouncer(0.1, Debouncer.DebounceType.kRising);
 
-        initializeSearchAlgorithms(targetRPM);
+        initializeSearchAlgorithms(targetRPM, 3.0);
         initializeSmartDashboard();
 
         // SmartDashboard.putNumber(name+" subsystem kS", feedforward.getKs());
@@ -60,13 +81,14 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
     }
 
     @Override
-    protected SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target) {
+    protected SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target, double maxSettleTime) {
         AtomicBoolean reachedCalibrationTarget = new AtomicBoolean(false);
         DoubleFunction<Command> test = (double constant) -> Commands.sequence(
                 Commands.runOnce(() -> {
                     setTargetRPM(0);
                     reachedCalibrationTarget.set(false);
                     resetOscillationTracking();
+                    lastTime = maxSettleTime;
                 }),
                 Commands.waitUntil(() -> Math.abs(motor.getVelocity()) < 10),
                 Commands.runOnce(
@@ -83,11 +105,11 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
                             }
                             reachedCalibrationTarget.set(isVelocitySettled());
                             return reachedCalibrationTarget.get();
-                        }).withTimeout(3),
+                        }).withTimeout(maxSettleTime),
                 Commands.runOnce(
                         () -> {
                             lastTime = currentTime;
-                            currentTime = reachedCalibrationTarget.get() ? timer.get() : 3;
+                            currentTime = reachedCalibrationTarget.get() ? timer.get() : maxSettleTime;
                             setTargetRPM(0);
                             motor.stop();
                         }));

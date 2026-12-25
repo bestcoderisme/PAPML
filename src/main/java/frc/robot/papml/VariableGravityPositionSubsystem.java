@@ -147,7 +147,7 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
                             motor.getMotor().stop();
                         }));
         BooleanSupplier isValid = () -> {
-            return currentTime <= lastTime;
+            return currentTime < lastTime;
         };
 
         return new SearchAlgorithm(

@@ -115,7 +115,7 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
                             motor.stop();
                         }));
         BooleanSupplier isValid = () -> {
-            return currentTime <= lastTime;
+            return currentTime < lastTime;
         };
 
         return new SearchAlgorithm(

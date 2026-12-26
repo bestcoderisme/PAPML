@@ -1,6 +1,15 @@
 package frc.robot.papml;
 
+import java.util.Optional;
+
 public class CharacterizationConstraints {
+
+    public enum PIDGetToSettledPositionMode {
+        NONE,
+        GRAVITY,
+        RUN_INTO_HARD_STOP,
+        PID
+    }
     public final double maxVoltage;
     public final double maxVelocity;
     public final double timeLimit; // Optional time limit for the characterization routine
@@ -11,25 +20,30 @@ public class CharacterizationConstraints {
     public final double velocityThreshold;
     public final double accelerationThreshold;
     public final RangeConstraints rangeConstraints;
+    public final double maxSettleTime;
+    public final double settledPositionForPID;
+    public final PIDGetToSettledPositionMode pidGetToSettledPositionMode;
+    //note if used the settlePosition for PID must be set to the position at the hard stop
+    public final Optional<RunIntoHardStopConstraints> hardStopConstraints;
 
     public static CharacterizationConstraints createDefaultFlywheel() {
         return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.5, 12, 0, 0.05,
-                5, 10, null);
+                5, 10, null, 3, 0, PIDGetToSettledPositionMode.NONE, Optional.empty());
     }
 
     public static CharacterizationConstraints createDefaultDrivetrainModule() {
         return new CharacterizationConstraints(12, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 1, 12, 0, 0.05,
-                5, 10, null);
+                5, 10, null, 3, 0, PIDGetToSettledPositionMode.NONE, Optional.empty());
     }
 
-    public static CharacterizationConstraints createDefaultArm(double minPositions, double maxPositions) {
+    public static CharacterizationConstraints createDefaultArm(double minPositions, double maxPositions, double settledPositionForPID) {
         return new CharacterizationConstraints(6, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.05, 6, 0.01, 0.05,
-                5, 10, new RangeConstraints(minPositions, maxPositions));
+                5, 10, new RangeConstraints(minPositions, maxPositions), 3, settledPositionForPID, PIDGetToSettledPositionMode.GRAVITY, Optional.empty());
     }
 
     private CharacterizationConstraints(double maxVoltage, double maxVelocity, double timeLimit,
             double quasistaticRampRate, double dynamicVoltage, double equilibriumRampRate, double firstMovementRampRate,
-            double velocityThreshold, double accelerationThreshold, RangeConstraints rangeConstraints) {
+            double velocityThreshold, double accelerationThreshold, RangeConstraints rangeConstraints, double maxSettleTime, double settledPositionForPID, PIDGetToSettledPositionMode pidGetToSettledPositionMode, Optional<RunIntoHardStopConstraints> hardStopConstraints) {
         if (maxVoltage <= 0) {
             throw new IllegalArgumentException("maxVoltage must be greater than 0");
         }
@@ -74,6 +88,10 @@ public class CharacterizationConstraints {
         this.equilibriumRampRate = equilibriumRampRate;
         this.velocityThreshold = velocityThreshold;
         this.accelerationThreshold = accelerationThreshold;
+        this.maxSettleTime = maxSettleTime;
+        this.settledPositionForPID = settledPositionForPID;
+        this.pidGetToSettledPositionMode = pidGetToSettledPositionMode;
+        this.hardStopConstraints = hardStopConstraints;
     }
 
     public CharacterizationConstraints withMaxVoltage(double maxVoltage) {
@@ -87,7 +105,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withMaxVelocity(double maxVelocity) {
@@ -101,7 +123,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withQuasistaticRampRate(double quasistaticRampRate) {
@@ -115,7 +141,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withDynamicVoltage(double dynamicVoltage) {
@@ -129,7 +159,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withRange(double minPosition, double maxPosition) {
@@ -143,7 +177,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                new RangeConstraints(minPosition, maxPosition));
+                new RangeConstraints(minPosition, maxPosition),
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);    
     }
 
     public CharacterizationConstraints withTimeLimit(double seconds) {
@@ -157,7 +195,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withEquilibriumRampRate(double equilibriumRampRate) {
@@ -171,7 +213,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withFirstMovementRampRate(double firstMovementRampRate) {
@@ -185,7 +231,11 @@ public class CharacterizationConstraints {
                 firstMovementRampRate,
                 this.velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withVelocityThreshold(double velocityThreshold) {
@@ -199,7 +249,11 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 velocityThreshold,
                 this.accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withAccelerationThreshold(double accelerationThreshold) {
@@ -213,7 +267,65 @@ public class CharacterizationConstraints {
                 this.firstMovementRampRate,
                 this.velocityThreshold,
                 accelerationThreshold,
-                this.rangeConstraints);
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
+    }
+
+    public CharacterizationConstraints withMaxSettleTime(double maxSettleTime) {
+        return new CharacterizationConstraints(
+                this.maxVoltage,
+                this.maxVelocity,
+                this.timeLimit,
+                this.quasistaticRampRate,
+                this.dynamicVoltage,
+                this.equilibriumRampRate,
+                this.firstMovementRampRate,
+                this.velocityThreshold,
+                this.accelerationThreshold,
+                this.rangeConstraints,
+                maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
+    }
+
+    public CharacterizationConstraints withSettledPositionForPID(double settledPositionForPID) {
+        return new CharacterizationConstraints(
+                this.maxVoltage,
+                this.maxVelocity,
+                this.timeLimit,
+                this.quasistaticRampRate,
+                this.dynamicVoltage,
+                this.equilibriumRampRate,
+                this.firstMovementRampRate,
+                this.velocityThreshold,
+                this.accelerationThreshold,
+                this.rangeConstraints,
+                this.maxSettleTime,
+                settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                this.hardStopConstraints);
+    }
+
+    public CharacterizationConstraints withPidGetToSettledPositionMode(PIDGetToSettledPositionMode pidGetToSettledPositionMode) {
+        return new CharacterizationConstraints(
+                this.maxVoltage,
+                this.maxVelocity,
+                this.timeLimit,
+                this.quasistaticRampRate,
+                this.dynamicVoltage,
+                this.equilibriumRampRate,
+                this.firstMovementRampRate,
+                this.velocityThreshold,
+                this.accelerationThreshold,
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                pidGetToSettledPositionMode,
+                this.hardStopConstraints);
     }
 
     public boolean hasRangeConstraints() {
@@ -232,4 +344,19 @@ public class CharacterizationConstraints {
             this.maxPosition = maxPosition;
         }
     }
+
+public static class RunIntoHardStopConstraints {
+    public final double voltage;
+    public final double stoppedVelocityThreshold;
+    public final boolean updateOffset;
+
+    public RunIntoHardStopConstraints(
+            double voltage,
+            double stoppedVelocityThreshold,
+            boolean updateOffset) {
+        this.voltage = voltage;
+        this.stoppedVelocityThreshold = stoppedVelocityThreshold;
+        this.updateOffset = updateOffset;
+    }
+}
 }

@@ -42,25 +42,27 @@ public abstract class SmartSubsystem extends SubsystemBase{
     protected Debouncer debouncer;
     protected double lastTime=Double.POSITIVE_INFINITY;
     protected double currentTime=Double.POSITIVE_INFINITY;
+    protected CharacterizationConstraints constraints;
 
 
 
-    protected SmartSubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit) {
+    protected SmartSubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit, CharacterizationConstraints constraints) {
         this.name = name;
         this.motor = motor;
         this.pid = new PIDController(0, 0.0, 0.0);
         this.mode = ControlMode.NORMAL;
         this.accuracyThreshold = accuracyThreshold;
         this.oscillationLimit = oscillationLimit;
+        this.constraints = constraints;
     }
 
-    protected void initializeSearchAlgorithms(double target, double maxSettleTime) {
+    protected void initializeSearchAlgorithms(double target) {
         searchAlgorithmForkP = createSearchAlgorithm((double constant) -> {
             pid.setP(constant);
-        }, "kP", target, maxSettleTime);
+        }, "kP", target);
         searchAlgorithmForkD = createSearchAlgorithm((double constant) -> {
             pid.setD(constant);
-        }, "kD", target, maxSettleTime);
+        }, "kD", target);
     }
     public Command regressSamples(boolean filterLowVelocity, boolean equilibriumTest, boolean calculatekGOnly){
         return Commands.runOnce(()->{
@@ -125,7 +127,7 @@ public abstract class SmartSubsystem extends SubsystemBase{
         backgroundTasks();
     }
 
-    abstract SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target, double maxSettleTime);
+    abstract SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target);
 
     protected void checkForOscillation(double currentValue, double targetValue) {
         double error = currentValue - targetValue;

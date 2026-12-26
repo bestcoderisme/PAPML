@@ -46,7 +46,7 @@ public class RobotContainer {
       CTREMotor armMotorCTRE = new CTREMotor(new TalonFX(1));
       armMotorCTRE.setInverted(true);
       
-      arm = new VariableGravityPositionSubsystem("arm", armMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(Math.toRadians(195), Math.toRadians(270)), 1, 180);
+      arm = new VariableGravityPositionSubsystem("arm", armMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(Math.toRadians(195), Math.toRadians(270), Math.toRadians(303)), 1, 180);
       // flyWheelMotorFollower.follow(flyWheelMotorLeader, true);
       // flyWheel = new NoGravityVelocitySubsystem("flyWheel", flyWheelMotorLeader, 0.005, 5, CharacterizationConstraints.createDefaultFlywheel(), 3000);
     // Configure the trigger bindings
@@ -79,7 +79,7 @@ public class RobotContainer {
     // m_driverController.a().onTrue(drivetrain.regressDriveSamples());
     // m_driverController.b().onTrue(drivetrain.setAllVelocities(3000))
     // m_driverController.a().onTrue(Commands.runOnce(()->talonFX.set(0.05)));
-    m_driverController.a().onTrue(arm.runIntoHardStopCalibrationDegrees(0.6, 0.05, 303));
+    m_driverController.a().onTrue(arm.runIntoHardStopCalibrationDegrees(0.6, 0.05, 303, true));
     m_driverController.b().onTrue(arm.tuneFFWithEquilibriumTest(Optional.empty(), true));
     m_driverController.x().onTrue(arm.regressSamples(true));
     m_driverController.y().onTrue(arm.setTargetPositionCmd(Math.toRadians(180)));

@@ -160,8 +160,8 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
         };
 
         return new SearchAlgorithm(
-                0.000005,
-                0.00001,
+                0.0005,
+                0.1,
                 test,
                 isValid,
                 10.0,

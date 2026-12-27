@@ -49,7 +49,7 @@ public class RobotContainer {
       
       arm = new VariableGravityPositionSubsystem("arm", armMotorCTRE, Math.toRadians(5), 3, CharacterizationConstraints.createDefaultArm(Math.toRadians(195), Math.toRadians(270), Math.toRadians(303))
       .withPidGetToSettledPositionMode(PIDGetToSettledPositionMode.RUN_INTO_HARD_STOP)
-      .withHardStopConstraints(0.6, 0.05, true),
+      .withHardStopConstraints(0.45, 0.05, true),
       1, Math.toRadians(180));
       // flyWheelMotorFollower.follow(flyWheelMotorLeader, true);
       // flyWheel = new NoGravityVelocitySubsystem("flyWheel", flyWheelMotorLeader, 0.005, 5, CharacterizationConstraints.createDefaultFlywheel(), 3000);

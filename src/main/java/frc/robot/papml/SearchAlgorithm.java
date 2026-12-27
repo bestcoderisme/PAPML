@@ -19,7 +19,8 @@ public class SearchAlgorithm {
     private double start;
     private String itemBeingCharacterized;
 
-    public SearchAlgorithm(double precision, double start, DoubleFunction<Command> test, BooleanSupplier isValid, double max, String itemBeingCharacterized) {
+    public SearchAlgorithm(double precision, double start, DoubleFunction<Command> test, BooleanSupplier isValid,
+            double max, String itemBeingCharacterized) {
         this.low = start;
         this.high = start;
         this.precision = precision;
@@ -65,24 +66,33 @@ public class SearchAlgorithm {
                     low = high;
                     high *= 2;
                     if (high > max) {
-                        throw new IllegalStateException("Could not find upper bound for " + itemBeingCharacterized + " in " + subsystem.getName());
+                        throw new IllegalStateException("Could not find upper bound for " + itemBeingCharacterized
+                                + " in " + subsystem.getName());
                     }
                 }, subsystem),
-                Commands.defer(() -> test.apply(high), Set.of(subsystem))
-                ).until(() -> !isValid.getAsBoolean());
+                Commands.defer(() -> test.apply(high), Set.of(subsystem))).until(() -> !isValid.getAsBoolean());
     }
 
     private Command checkLow(SmartSubsystem subsystem) {
         return Commands.sequence(
                 Commands.runOnce(() -> {
                     if (low > max) {
-                        throw new IllegalStateException("Low is too large for "  + itemBeingCharacterized + " in " + subsystem.getName());
+                        throw new IllegalStateException(
+                                "Low is too large for " + itemBeingCharacterized + " in " + subsystem.getName());
                     }
                 }, subsystem),
                 Commands.defer(() -> test.apply(low), Set.of(subsystem)),
                 Commands.runOnce(() -> {
                     if (!isValid.getAsBoolean()) {
-                        throw new IllegalStateException("Low is too large for " + itemBeingCharacterized + " in " + subsystem.getName());
+                        // throw new IllegalStateException("Low is too large for " +
+                        // itemBeingCharacterized + " in " + subsystem.getName());
+                        low *= 2;
+                        if (low > max) {
+                            throw new IllegalStateException(
+                                    "Could not find a valid starting kP for "
+                                            + itemBeingCharacterized + " in " + subsystem.getName());
+                        }
+
                     }
                 }));
     }
@@ -102,8 +112,10 @@ public class SearchAlgorithm {
     public Command outputOptimal(SmartSubsystem subsystem) {
         return Commands.runOnce(() -> {
             System.out.println(subsystem.getName() + " " + itemBeingCharacterized + " Optimal Value: " + getMidpoint());
-            SmartDashboard.putNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate", getMidpoint());
-            Preferences.setDouble(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate", getMidpoint());
+            SmartDashboard.putNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate",
+                    getMidpoint());
+            Preferences.setDouble(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate",
+                    getMidpoint());
             reset();
         }, subsystem);
     }
@@ -111,15 +123,18 @@ public class SearchAlgorithm {
     public void publishTelemetry(SmartSubsystem subsystem) {
         SmartDashboard.putNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Low", low);
         SmartDashboard.putNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/High", high);
-        SmartDashboard.putNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Midpoint", getMidpoint());
+        SmartDashboard.putNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Midpoint",
+                getMidpoint());
     }
 
     public double getEstimateFromSmartDashboard(SmartSubsystem subsystem) {
-        return SmartDashboard.getNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate", 0);
+        return SmartDashboard
+                .getNumber(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate", 0);
     }
 
     public double getEstimateFromPreferences(SmartSubsystem subsystem) {
-        return Preferences.getDouble(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate", 0);
+        return Preferences.getDouble(subsystem.getName() + "/AutoTune/" + itemBeingCharacterized + "/Current Estimate",
+                0);
     }
 
     public double getOptimal() {
@@ -128,18 +143,17 @@ public class SearchAlgorithm {
 
     public Command findOptimal(SmartSubsystem subsystem) {
         return Commands.sequence(
-            Commands.runOnce(()-> SmartDashboard.putNumber("step", 1)),
+                Commands.runOnce(() -> SmartDashboard.putNumber("step", 1)),
                 checkLow(subsystem),
-            Commands.runOnce(()-> SmartDashboard.putNumber("step", 2)),
+                Commands.runOnce(() -> SmartDashboard.putNumber("step", 2)),
                 findHigh(subsystem),
-            Commands.runOnce(()-> SmartDashboard.putNumber("step", 3)),
+                Commands.runOnce(() -> SmartDashboard.putNumber("step", 3)),
                 binarySearch(subsystem),
-            Commands.runOnce(()-> SmartDashboard.putNumber("step", 4)),
-                outputOptimal(subsystem)
-        );
+                Commands.runOnce(() -> SmartDashboard.putNumber("step", 4)),
+                outputOptimal(subsystem));
     }
 }
 
-
-
-//NOTE(to be deleted): the optimal method for a flywheel is to have test as motor.set(midpoint) followed by Commands.waitSeconds(0.5) and isValid as a boolean supplier that checks if the flywheel is at the target speed. 
+// NOTE(to be deleted): the optimal method for a flywheel is to have test as
+// motor.set(midpoint) followed by Commands.waitSeconds(0.5) and isValid as a
+// boolean supplier that checks if the flywheel is at the target speed.

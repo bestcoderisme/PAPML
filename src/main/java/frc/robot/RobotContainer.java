@@ -9,6 +9,7 @@ import frc.robot.papml.CharacterizationConstraints;
 import frc.robot.papml.DrivetrainSubsystem;
 import frc.robot.papml.NoGravityVelocitySubsystem;
 import frc.robot.papml.VariableGravityPositionSubsystem;
+import frc.robot.papml.CharacterizationConstraints.PIDGetToSettledPositionMode;
 import frc.robot.papml.abstraction.motor.CTREMotor;
 import frc.robot.papml.abstraction.motor.REVMotor;
 
@@ -46,7 +47,10 @@ public class RobotContainer {
       CTREMotor armMotorCTRE = new CTREMotor(new TalonFX(1));
       armMotorCTRE.setInverted(true);
       
-      arm = new VariableGravityPositionSubsystem("arm", armMotorCTRE, 2, 3, CharacterizationConstraints.createDefaultArm(Math.toRadians(195), Math.toRadians(270), Math.toRadians(303)), 1, 180);
+      arm = new VariableGravityPositionSubsystem("arm", armMotorCTRE, Math.toRadians(5), 3, CharacterizationConstraints.createDefaultArm(Math.toRadians(195), Math.toRadians(270), Math.toRadians(303))
+      .withPidGetToSettledPositionMode(PIDGetToSettledPositionMode.RUN_INTO_HARD_STOP)
+      .withHardStopConstraints(0.6, 0.05, true),
+      1, Math.toRadians(180));
       // flyWheelMotorFollower.follow(flyWheelMotorLeader, true);
       // flyWheel = new NoGravityVelocitySubsystem("flyWheel", flyWheelMotorLeader, 0.005, 5, CharacterizationConstraints.createDefaultFlywheel(), 3000);
     // Configure the trigger bindings
@@ -83,6 +87,8 @@ public class RobotContainer {
     m_driverController.b().onTrue(arm.tuneFFWithEquilibriumTest(Optional.empty(), true));
     m_driverController.x().onTrue(arm.regressSamples(true));
     m_driverController.y().onTrue(arm.setTargetPositionCmd(Math.toRadians(180)));
+    m_driverController.povUp().onTrue(arm.setTargetPositionCmd(Math.toRadians(270)));
+    m_driverController.povDown().onTrue(arm.calculatePIDGains());
   }
 
   /**

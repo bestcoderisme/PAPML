@@ -111,7 +111,9 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
         if (mode == ControlMode.DISABLED)
             return Commands.none();
         return Commands.sequence(
-                Commands.runOnce(() -> mode = ControlMode.CALIBRATING_PID, this),
+                Commands.runOnce(() -> {
+                    mode = ControlMode.CALIBRATING_PID;
+                }, this),
                 // setTargetRPMCmd(targetRPMForCalibration),
                 searchAlgorithmForkP.findOptimal(this)).finallyDo(() -> mode = ControlMode.NORMAL);
     }
@@ -213,71 +215,71 @@ public class NoGravityVelocitySubsystem extends SmartSubsystem {
 
     public Command runDiagnosis(double velocityRPM, double durationSeconds) {
         return gatherDiagnosticData(velocityRPM, durationSeconds).andThen(Commands.runOnce(() -> {
-                    ArrayList<CharacterizationRoutine.voltageVelocityCurrentTriple> diagnosis = routine.getDiagnosis();
+            ArrayList<CharacterizationRoutine.voltageVelocityCurrentTriple> diagnosis = routine.getDiagnosis();
 
-                    if (diagnosis.isEmpty()) {
-                        throw new IllegalStateException("No diagnostic samples collected");
-                    }
+            if (diagnosis.isEmpty()) {
+                throw new IllegalStateException("No diagnostic samples collected");
+            }
 
-                    double meanVelocity = diagnosis.stream()
-                            .mapToDouble(sample -> Math.abs(sample.velocity()))
-                            .average()
-                            .orElseThrow();
+            double meanVelocity = diagnosis.stream()
+                    .mapToDouble(sample -> Math.abs(sample.velocity()))
+                    .average()
+                    .orElseThrow();
 
-                    ArrayList<CharacterizationRoutine.voltageVelocityCurrentTriple> steadyStateSamples = new ArrayList<>();
+            ArrayList<CharacterizationRoutine.voltageVelocityCurrentTriple> steadyStateSamples = new ArrayList<>();
 
-                    for (CharacterizationRoutine.voltageVelocityCurrentTriple sample : diagnosis) {
-                        if (Math.abs(sample.velocity()) >= meanVelocity) {
-                            steadyStateSamples.add(sample);
-                        }
-                    }
+            for (CharacterizationRoutine.voltageVelocityCurrentTriple sample : diagnosis) {
+                if (Math.abs(sample.velocity()) >= meanVelocity) {
+                    steadyStateSamples.add(sample);
+                }
+            }
 
-                    if (steadyStateSamples.isEmpty()) {
-                        throw new IllegalStateException("No steady state samples collected, duration likely too short");
-                    }
+            if (steadyStateSamples.isEmpty()) {
+                throw new IllegalStateException("No steady state samples collected, duration likely too short");
+            }
 
-                    double averageVelocity = steadyStateSamples.stream()
-                            .mapToDouble(CharacterizationRoutine.voltageVelocityCurrentTriple::velocity)
-                            .average()
-                            .orElseThrow();
+            double averageVelocity = steadyStateSamples.stream()
+                    .mapToDouble(CharacterizationRoutine.voltageVelocityCurrentTriple::velocity)
+                    .average()
+                    .orElseThrow();
 
-                    double averageVoltage = steadyStateSamples.stream()
-                            .mapToDouble(CharacterizationRoutine.voltageVelocityCurrentTriple::voltage)
-                            .average()
-                            .orElseThrow();
+            double averageVoltage = steadyStateSamples.stream()
+                    .mapToDouble(CharacterizationRoutine.voltageVelocityCurrentTriple::voltage)
+                    .average()
+                    .orElseThrow();
 
-                    double averageCurrent = steadyStateSamples.stream()
-                            .mapToDouble(CharacterizationRoutine.voltageVelocityCurrentTriple::current)
-                            .average()
-                            .orElseThrow();
+            double averageCurrent = steadyStateSamples.stream()
+                    .mapToDouble(CharacterizationRoutine.voltageVelocityCurrentTriple::current)
+                    .average()
+                    .orElseThrow();
 
-                    double peakCurrent = diagnosis.stream()
-                            .mapToDouble(sample -> Math.abs(sample.current()))
-                            .max()
-                            .orElseThrow();
+            double peakCurrent = diagnosis.stream()
+                    .mapToDouble(sample -> Math.abs(sample.current()))
+                    .max()
+                    .orElseThrow();
 
-                    double averagePercentError = Math.abs(averageVelocity - velocityRPM) / Math.abs(velocityRPM) * 100;
+            double averagePercentError = Math.abs(averageVelocity - velocityRPM) / Math.abs(velocityRPM) * 100;
 
-                    boolean moved = diagnosis.stream()
-                            .anyMatch(sample -> Math.abs(sample.velocity()) > 1);
+            boolean moved = diagnosis.stream()
+                    .anyMatch(sample -> Math.abs(sample.velocity()) > 1);
 
-                    velocityDiagnosis = new NoGravityVelocitySubsystemDiagnosis(velocityRPM, averageVelocity, averageVoltage,
-                            averageCurrent, peakCurrent, averagePercentError, moved);
+            velocityDiagnosis = new NoGravityVelocitySubsystemDiagnosis(velocityRPM, averageVelocity, averageVoltage,
+                    averageCurrent, peakCurrent, averagePercentError, moved);
 
-                    SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Target RPM",
-                            velocityDiagnosis.targetRPM());
-                    SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average RPM",
-                            velocityDiagnosis.averageSteadyStateVelocity());
-                    SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average Voltage",
-                            velocityDiagnosis.averageSteadyStateVoltage());
-                    SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average Current",
-                            velocityDiagnosis.averageSteadyStateCurrent());
-                    SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Peak Current",
-                            velocityDiagnosis.peakCurrent());
-                    SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average Percent Error",
-                            velocityDiagnosis.averageSteadyStatePercentError());
-                    SmartDashboard.putBoolean(getName() + "/Diagnostics/Final/Moved", velocityDiagnosis.moved());
-                }));
+            SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Target RPM",
+                    velocityDiagnosis.targetRPM());
+            SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average RPM",
+                    velocityDiagnosis.averageSteadyStateVelocity());
+            SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average Voltage",
+                    velocityDiagnosis.averageSteadyStateVoltage());
+            SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average Current",
+                    velocityDiagnosis.averageSteadyStateCurrent());
+            SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Peak Current",
+                    velocityDiagnosis.peakCurrent());
+            SmartDashboard.putNumber(getName() + "/Diagnostics/Final/Average Percent Error",
+                    velocityDiagnosis.averageSteadyStatePercentError());
+            SmartDashboard.putBoolean(getName() + "/Diagnostics/Final/Moved", velocityDiagnosis.moved());
+        }));
     }
 
     public NoGravityVelocitySubsystemDiagnosis getVelocityDiagnosis() {

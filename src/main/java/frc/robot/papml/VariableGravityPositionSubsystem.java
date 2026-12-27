@@ -50,11 +50,11 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
 
     private Command runIntoHardStopCalibration(double voltage, double stoppedVelocityThreshold, Runnable offsetSetter,
             boolean setOffset) {
-                ControlMode[] tempMode = new ControlMode[1];
+        ControlMode[] tempMode = new ControlMode[1];
         if (mode == ControlMode.DISABLED)
             return Commands.none();
         return Commands.runOnce(() -> {
-             tempMode[0] = mode;
+            tempMode[0] = mode;
             mode = ControlMode.CALIBRATING_FF;
         })
                 .andThen(Commands.run(() -> {
@@ -115,13 +115,14 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
     @Override
     protected SearchAlgorithm createSearchAlgorithm(DoubleConsumer setConstant, String constantName, double target) {
         AtomicBoolean reachedCalibrationTarget = new AtomicBoolean(false);
+        if (constraints.pidGetToSettledPositionMode == PIDGetToSettledPositionMode.RUN_INTO_HARD_STOP
+                && !constraints.hardStopConstraints.isPresent()) {
+            throw new IllegalStateException(
+                    "Hard stop constraints must be present for RUN_INTO_HARD_STOP mode");
+        }
+
         DoubleFunction<Command> test = (double constant) -> Commands.sequence(
                 Commands.runOnce(() -> {
-                    if (constraints.pidGetToSettledPositionMode == PIDGetToSettledPositionMode.RUN_INTO_HARD_STOP
-                            && !constraints.hardStopConstraints.isPresent()) {
-                        throw new IllegalStateException(
-                                "Hard stop constraints must be present for RUN_INTO_HARD_STOP mode");
-                    }
                     setTargetPosition(constraints.settledPositionForPID); // set to settled position
                     reachedCalibrationTarget.set(false);
                     resetOscillationTracking();
@@ -210,11 +211,13 @@ public class VariableGravityPositionSubsystem extends SmartSubsystem {
     }
 
     @Override
-    Command calculatePIDGains() {
+    public Command calculatePIDGains() {
         if (mode == ControlMode.DISABLED)
             return Commands.none();
         return Commands.sequence(
-                Commands.runOnce(() -> mode = ControlMode.CALIBRATING_PID, this),
+                Commands.runOnce(() -> {
+                    mode = ControlMode.CALIBRATING_PID;
+                }, this),
                 // setTargetRPMCmd(targetRPMForCalibration),
                 searchAlgorithmForkP.findOptimal(this)).finallyDo(() -> mode = ControlMode.NORMAL);
     }

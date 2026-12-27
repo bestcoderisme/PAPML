@@ -10,6 +10,7 @@ public class CharacterizationConstraints {
         RUN_INTO_HARD_STOP,
         PID
     }
+
     public final double maxVoltage;
     public final double maxVelocity;
     public final double timeLimit; // Optional time limit for the characterization routine
@@ -23,7 +24,8 @@ public class CharacterizationConstraints {
     public final double maxSettleTime;
     public final double settledPositionForPID;
     public final PIDGetToSettledPositionMode pidGetToSettledPositionMode;
-    //note if used the settlePosition for PID must be set to the position at the hard stop
+    // note if used the settlePosition for PID must be set to the position at the
+    // hard stop
     public final Optional<RunIntoHardStopConstraints> hardStopConstraints;
 
     public static CharacterizationConstraints createDefaultFlywheel() {
@@ -36,14 +38,19 @@ public class CharacterizationConstraints {
                 5, 10, null, 3, 0, PIDGetToSettledPositionMode.NONE, Optional.empty());
     }
 
-    public static CharacterizationConstraints createDefaultArm(double minPositions, double maxPositions, double settledPositionForPID) {
-        return new CharacterizationConstraints(6, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.05, 6, 0.01, 0.05,
-                5, 10, new RangeConstraints(minPositions, maxPositions), 3, settledPositionForPID, PIDGetToSettledPositionMode.GRAVITY, Optional.empty());
+    public static CharacterizationConstraints createDefaultArm(double minPositions, double maxPositions,
+            double settledPositionForPID) {
+        return new CharacterizationConstraints(6, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.05, 6, 0.01,
+                0.05,
+                5, 10, new RangeConstraints(minPositions, maxPositions), 3, settledPositionForPID,
+                PIDGetToSettledPositionMode.GRAVITY, Optional.empty());
     }
 
     private CharacterizationConstraints(double maxVoltage, double maxVelocity, double timeLimit,
             double quasistaticRampRate, double dynamicVoltage, double equilibriumRampRate, double firstMovementRampRate,
-            double velocityThreshold, double accelerationThreshold, RangeConstraints rangeConstraints, double maxSettleTime, double settledPositionForPID, PIDGetToSettledPositionMode pidGetToSettledPositionMode, Optional<RunIntoHardStopConstraints> hardStopConstraints) {
+            double velocityThreshold, double accelerationThreshold, RangeConstraints rangeConstraints,
+            double maxSettleTime, double settledPositionForPID, PIDGetToSettledPositionMode pidGetToSettledPositionMode,
+            Optional<RunIntoHardStopConstraints> hardStopConstraints) {
         if (maxVoltage <= 0) {
             throw new IllegalArgumentException("maxVoltage must be greater than 0");
         }
@@ -76,6 +83,9 @@ public class CharacterizationConstraints {
         }
         if (firstMovementRampRate == 0) {
             throw new IllegalArgumentException("firstMovementRampRate must not be 0");
+        }
+        if(maxSettleTime <= 0){
+            throw new IllegalArgumentException("maxSettleTime must be greater than 0");
         }
 
         this.maxVoltage = maxVoltage;
@@ -181,7 +191,7 @@ public class CharacterizationConstraints {
                 this.maxSettleTime,
                 this.settledPositionForPID,
                 this.pidGetToSettledPositionMode,
-                this.hardStopConstraints);    
+                this.hardStopConstraints);
     }
 
     public CharacterizationConstraints withTimeLimit(double seconds) {
@@ -310,7 +320,8 @@ public class CharacterizationConstraints {
                 this.hardStopConstraints);
     }
 
-    public CharacterizationConstraints withPidGetToSettledPositionMode(PIDGetToSettledPositionMode pidGetToSettledPositionMode) {
+    public CharacterizationConstraints withPidGetToSettledPositionMode(
+            PIDGetToSettledPositionMode pidGetToSettledPositionMode) {
         return new CharacterizationConstraints(
                 this.maxVoltage,
                 this.maxVelocity,
@@ -326,6 +337,27 @@ public class CharacterizationConstraints {
                 this.settledPositionForPID,
                 pidGetToSettledPositionMode,
                 this.hardStopConstraints);
+    }
+
+    public CharacterizationConstraints withHardStopConstraints(double voltage, double stoppedVelocityThreshold,
+            boolean updateOffset) {
+        RunIntoHardStopConstraints hardStopConstraints = new RunIntoHardStopConstraints(voltage,
+                stoppedVelocityThreshold, updateOffset);
+        return new CharacterizationConstraints(
+                this.maxVoltage,
+                this.maxVelocity,
+                this.timeLimit,
+                this.quasistaticRampRate,
+                this.dynamicVoltage,
+                this.equilibriumRampRate,
+                this.firstMovementRampRate,
+                this.velocityThreshold,
+                this.accelerationThreshold,
+                this.rangeConstraints,
+                this.maxSettleTime,
+                this.settledPositionForPID,
+                this.pidGetToSettledPositionMode,
+                Optional.of(hardStopConstraints));
     }
 
     public boolean hasRangeConstraints() {
@@ -345,18 +377,18 @@ public class CharacterizationConstraints {
         }
     }
 
-public static class RunIntoHardStopConstraints {
-    public final double voltage;
-    public final double stoppedVelocityThreshold;
-    public final boolean updateOffset;
+    public static class RunIntoHardStopConstraints {
+        public final double voltage;
+        public final double stoppedVelocityThreshold;
+        public final boolean updateOffset;
 
-    public RunIntoHardStopConstraints(
-            double voltage,
-            double stoppedVelocityThreshold,
-            boolean updateOffset) {
-        this.voltage = voltage;
-        this.stoppedVelocityThreshold = stoppedVelocityThreshold;
-        this.updateOffset = updateOffset;
+        public RunIntoHardStopConstraints(
+                double voltage,
+                double stoppedVelocityThreshold,
+                boolean updateOffset) {
+            this.voltage = voltage;
+            this.stoppedVelocityThreshold = stoppedVelocityThreshold;
+            this.updateOffset = updateOffset;
+        }
     }
-}
 }

@@ -11,7 +11,7 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.papml.abstraction.motor.Motor;
 
-public abstract class SmartSubsystem extends SubsystemBase{
+public abstract class SmartSubsystem extends SubsystemBase {
     public enum ControlMode {
         DISABLED,
         NORMAL,
@@ -37,16 +37,15 @@ public abstract class SmartSubsystem extends SubsystemBase{
     protected double target;
     protected SearchAlgorithm searchAlgorithmForkP;
     protected SearchAlgorithm searchAlgorithmForkD;
-    protected double accuracyThreshold = 0.005; 
+    protected double accuracyThreshold = 0.005;
     protected int oscillationLimit;
     protected Debouncer debouncer;
-    protected double lastTime=Double.POSITIVE_INFINITY;
-    protected double currentTime=Double.POSITIVE_INFINITY;
+    protected double lastTime = Double.POSITIVE_INFINITY;
+    protected double currentTime = Double.POSITIVE_INFINITY;
     protected CharacterizationConstraints constraints;
 
-
-
-    protected SmartSubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit, CharacterizationConstraints constraints) {
+    protected SmartSubsystem(String name, Motor motor, double accuracyThreshold, int oscillationLimit,
+            CharacterizationConstraints constraints) {
         this.name = name;
         this.motor = motor;
         this.pid = new PIDController(0, 0.0, 0.0);
@@ -64,8 +63,9 @@ public abstract class SmartSubsystem extends SubsystemBase{
             pid.setD(constant);
         }, "kD", target);
     }
-    public Command regressSamples(boolean filterLowVelocity, boolean equilibriumTest, boolean calculatekGOnly){
-        return Commands.runOnce(()->{
+
+    public Command regressSamples(boolean filterLowVelocity, boolean equilibriumTest, boolean calculatekGOnly) {
+        return Commands.runOnce(() -> {
             regressor = new FFRegression(samples, filterLowVelocity, equilibriumTest, calculatekGOnly);
             FFConstants coeffs = regressor.getCoefficients();
             coeffs.publishToSmartDashboard(name);
@@ -82,18 +82,17 @@ public abstract class SmartSubsystem extends SubsystemBase{
 
     abstract double getVoltageFromPIDF();
 
-    public Command tuneFFAndPID(){
+    public Command tuneFFAndPID(double targetForPID) {
         return Commands.sequence(
-            calculateFFGains(),
-            calculatePIDGains()
-        );
+                calculateFFGains(),
+                calculatePIDGains());
     }
 
-    public String getName(){
+    public String getName() {
         return name;
     }
 
-    public void disableSubsystem(){
+    public void disableSubsystem() {
         mode = ControlMode.DISABLED;
         motor.stop();
     }
@@ -104,18 +103,18 @@ public abstract class SmartSubsystem extends SubsystemBase{
         } else if (mode == ControlMode.DISABLED) {
             motor.stop();
         }
-    }    
+    }
 
-    protected void publishTelemetry(){
+    protected void publishTelemetry() {
         SmartDashboard.putString(name + "/ControlMode", mode.toString());
         samples.postAllSamplesToSmartDashboard(name);
     }
 
-    protected void backgroundTasks(){
+    protected void backgroundTasks() {
         runPID();
         publishTelemetry();
 
-        if(mode==ControlMode.CALIBRATING_PID){
+        if (mode == ControlMode.CALIBRATING_PID) {
             checkForOscillation(getCurrentValue(), target);
             SmartDashboard.putNumber(name + "/AutoTune/Oscillations", oscillations);
         }
@@ -134,12 +133,11 @@ public abstract class SmartSubsystem extends SubsystemBase{
 
         TargetSide side = null;
 
-        if (error > Math.abs(targetValue) * accuracyThreshold) {
+        if (error > accuracyThreshold) {
             side = TargetSide.ABOVE;
-        } else if (error < -Math.abs(targetValue) * accuracyThreshold) {
+        } else if (error < -accuracyThreshold) {
             side = TargetSide.BELOW;
         }
-
         if (side != null) {
             if (previousSide != null && side != previousSide) {
                 oscillations++;
